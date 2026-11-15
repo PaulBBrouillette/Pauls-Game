@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -72,7 +73,7 @@ public class PieceHoverHandler : MonoBehaviour {
 
     void ColorTest() {
         piece.GetComponent<SpriteRenderer>().material.color = Color.red;
-        piece.transform.localScale = new Vector3(origScale.x*1.5f, origScale.y*1.5f, 1.0f);
+        piece.transform.localScale = new Vector3(origScale.x * 1.5f, origScale.y * 1.5f, 1.0f);
     }
 
     void ColorTestEnd() {
@@ -84,13 +85,28 @@ public class PieceHoverHandler : MonoBehaviour {
         string s = "";
         s += piece.data.name + "\n\n";
         s += "Health: " + piece.currentHealth + "/" + piece.data.initMaxHealth;
+        s = BuildMoveRange(piece, s);
         s = BuildDiceRange(piece, s);
         s = BuildEffectList(piece, s);
         return s;
     }
 
     string BuildEffectList(Piece piece, string str) {
-        StatusHost host = piece.GetComponent<StatusHost>();
+        List<CardTestRoot> imbuedCards = piece.imbuedCards;
+        if (imbuedCards == null || imbuedCards.Count == 0) {
+            return str;
+        }
+        else {
+            str += "\n\nEffects:";
+            foreach (CardTestRoot card in imbuedCards) {
+                str += "\n" + card.cardName;
+                if (card.doesTicks) str += $"({card.turnDuration})";
+            }
+            return str;
+        }
+
+        //StatusHost host = piece.GetComponent<StatusHost>();
+        /*
         if (host == null || host.getEffects() == null || host.getEffects().Count == 0) {
             return str;
         }
@@ -101,6 +117,11 @@ public class PieceHoverHandler : MonoBehaviour {
             }
             return str;
         }
+        */
+    }
+
+    string BuildMoveRange(Piece piece, string str) {
+        return str += $"\nMove range: {piece.getTotalMoveRange()}";
     }
 
     string BuildDiceRange(Piece piece, string str) {

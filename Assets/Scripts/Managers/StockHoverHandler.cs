@@ -1,9 +1,6 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 
 public class StockHoverHandler : MonoBehaviour {
     public UIRaycastHelper raycastHelper;
@@ -25,7 +22,6 @@ public class StockHoverHandler : MonoBehaviour {
             origScale = cardDisplay.transform.localScale;
         }
         catch {
-            Debug.Log("Not a card");
         }
 
         try {
@@ -35,7 +31,6 @@ public class StockHoverHandler : MonoBehaviour {
             origScale = pieceDisplay.transform.localScale;
         }
         catch {
-            Debug.Log("Not a card");
         }
     }
 
@@ -112,7 +107,7 @@ public class StockHoverHandler : MonoBehaviour {
 
     string BuildTooltipText(CardDisplay card) {
         string s = "";
-        s += card.cardData.description;
+        s += card.cData.description;
         return s;
     }
 

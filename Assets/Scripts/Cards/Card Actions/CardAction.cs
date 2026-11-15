@@ -1,4 +1,6 @@
-[System.Serializable]
+using System;
+
+[Serializable]
 public abstract class CardAction {
 
     // Start method for this effect

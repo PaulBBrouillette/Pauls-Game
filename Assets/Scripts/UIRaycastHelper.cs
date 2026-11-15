@@ -40,7 +40,7 @@ public class UIRaycastHelper : MonoBehaviour {
                 cDisplay = c;
                 if (c != null) {
                     if (isClicked) {
-                        GameplayManager.Instance.ChooseCardToPlace(c.cardData, c.id);
+                        GameplayManager.Instance.ChooseCardToPlace(c.cData, c.id);
                     }
                     else {
                         hoverCardDisplay = true;

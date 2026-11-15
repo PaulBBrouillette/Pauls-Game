@@ -26,6 +26,7 @@ MonoBehaviour:
   costMultiplier: 2.25
   effectAmount: 0
   rank: 1
+  description: 
   references:
     version: 2
     RefIds:

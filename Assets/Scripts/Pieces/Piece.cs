@@ -1,4 +1,6 @@
-using System.Runtime.InteropServices.WindowsRuntime;
+using System;
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class Piece : MonoBehaviour
@@ -10,11 +12,26 @@ public class Piece : MonoBehaviour
     public float currentHealth;
     public int movesRemaining; // The amount of moves remaining for this piece for this turn
     public Tile currentTile;
+    [SerializeField]
+    public List<CardTestRoot> imbuedCards = new List<CardTestRoot>();
 
     public void Initialize(PieceData data, Team team) {
         this.data = data;
         movesRemaining = data.moveRange;
         setTeam(team);
+    }
+
+    public void TickDownNormalImbuedCards() {
+        for (int i = imbuedCards.Count - 1; i >= 0; i--) {
+            CardTestRoot card = imbuedCards[i];
+            if (TickType.Normal == card.tickType) {
+                card.TickDownNormal();
+                if (card.turnDuration <= 0) {
+                    RemoveImbuedCard(card);
+                }
+            }
+
+        }
     }
 
     public Team getTeam() {
@@ -34,24 +51,21 @@ public class Piece : MonoBehaviour
         movesRemaining = data.moveRange;
     }
 
+    public void AddImbuedCard(CardTestRoot card) {
+        imbuedCards.Add(card);
+    }
+
+    public void RemoveImbuedCard(CardTestRoot card) {
+        imbuedCards.Remove(card);
+    }
+
     // Get move range, plus any extra range from effects
     public int getTotalMoveRange() {
         int totalMoves = movesRemaining;
 
-        StatusHost host = GetComponent<StatusHost>();
-        foreach (StatusEffect effect in host.getEffects()) {
-            Debug.Log("Effect: " + effect.effectName);
-            // Extra turns
-            if (effect.id == CardId.N_XTRTRN) {
-                totalMoves += effect.power;
-            }
-            // Bind, return 0 if found
-            if (effect.id == CardId.N_BIND) { 
-                return 0;
-            }
-            // Homeopathic delusion
-            if (effect.id == CardId.N_HPTHDL) {
-                return 1;
+        foreach (CardTestRoot card in imbuedCards) {
+            if (card.cardType == CardType.MoveRangeMod) {
+                totalMoves = (int)card.DoMovementCalc();
             }
         }
         return totalMoves;
@@ -62,7 +76,7 @@ public class Piece : MonoBehaviour
         int[] total = new int[data.dice.Count];
 
         for (int i = 0; i < total.Length; i++) {
-            total[i] = Random.Range(1, data.dice[i] + 1);
+            total[i] = UnityEngine.Random.Range(1, data.dice[i] + 1);
         }
         
         return total;

@@ -14,10 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   cardName: Refresher1
   context: 0
-  targetType: 3
+  targetType: 0
   cardType: 1
   actions:
-  - rid: 537194450897600512
+  - rid: 5687588015516418048
   turnDuration: -1
   existsUntilDestroyed: 0
   id: 
@@ -26,10 +26,12 @@ MonoBehaviour:
   costMultiplier: 1.85
   effectAmount: 0.3
   rank: 0
-  description: Restores 30% of this piece's maximum health
+  description: 'Refresher1: <color=#F3A738>Choose 1 piece</color> and restore <color=#84B082>30%
+    of its max health</color>. Can cause current health to become larger than max
+    health. '
   references:
     version: 2
     RefIds:
-    - rid: 537194450897600512
-      type: {class: GiveHealthToPiecesOnTile, ns: , asm: Assembly-CSharp}
+    - rid: 5687588015516418048
+      type: {class: GiveHealthToPiece, ns: , asm: Assembly-CSharp}
       data: 

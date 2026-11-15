@@ -7,9 +7,10 @@ public class Player : MonoBehaviour {
     public int money;
     public Team team;
     public PlayerType type;
-    public List<CardData> cardsInStock; // Purchased cards from the store
+    [SerializeReference, SubclassSelector]
+    public List<CardTestRoot> cardsInStock; // Purchased cards from the store
     public List<PieceData> piecesInStock; // Purchased pieces from the store
-    public List<CardDisplay> imbuedCards;
+    public List<CardTestRoot> imbuedCards; // Effects currently imbued on this player
     public int ownedTiles;
 
     public void setTeam(Team team) {
@@ -56,20 +57,12 @@ public class Player : MonoBehaviour {
         piecesInStock.Remove(piece);
     }
 
-    public void AddCardToStock(CardData card) {
+    public void AddCardToStock(CardTestRoot card) {
         cardsInStock.Add(card);
     }
 
-    public void RemoveCardFromStock(CardData card) { 
+    public void RemoveCardFromStock(CardTestRoot card) { 
         cardsInStock.Remove(card);
-    }
-
-    public void ImbueCard(CardDisplay card) {
-        imbuedCards.Add(card);
-    }
-
-    public void RemoveImbueCard(CardDisplay card) {
-        imbuedCards.Remove(card);
     }
 
     public int GetTotalMoveRange() {

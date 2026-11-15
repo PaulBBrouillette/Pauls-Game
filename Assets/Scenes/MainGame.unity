@@ -612,6 +612,7 @@ MonoBehaviour:
   cardStockObject: {fileID: 413510610}
   pieceStockObject: {fileID: 613438744}
   shopItem: {fileID: 2930870389939442982, guid: cbdcd98d3a5d19f43af9bd8975907e7a, type: 3}
+  currentPlayerGO: {fileID: 0}
   currentPlayerScript: {fileID: 0}
   playerCount: 2
   pieceOffset: 0.25
@@ -621,11 +622,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 2656ad0cd2c1bc841998070488201484, type: 2}
   - {fileID: 11400000, guid: c64f86e9958ba0f4eb15cfd339a75ccb, type: 2}
   availableCards:
-  - {fileID: 11400000, guid: fee8c798dae13634f96e3c7ea51b40d6, type: 2}
-  - {fileID: 11400000, guid: 8a7afba0977311748a5d2e2c7757d002, type: 2}
-  - {fileID: 11400000, guid: 40d41f8b0dce7bf4f98b7543d00d8626, type: 2}
-  - {fileID: 11400000, guid: 1aa174313d1de76408da16cac1fc1507, type: 2}
-  - {fileID: 11400000, guid: b341c1e4262b4934aa1ce87737b3f63e, type: 2}
+  - rid: 5687588152616943616
+  - rid: 5687588152616943617
+  - rid: 5687588152616943619
   attackerIcon: {fileID: 1856973505}
   defenderIcon: {fileID: 734749350}
   attackerPlayer: {fileID: 0}
@@ -634,6 +633,72 @@ MonoBehaviour:
   piecesOnBoard: []
   basePrice: 0
   baseMoveRange: 0
+  references:
+    version: 2
+    RefIds:
+    - rid: 5687588152616943616
+      type: {class: TestRefresher1, ns: , asm: Assembly-CSharp}
+      data:
+        cardName: 
+        context: 0
+        targetType: 0
+        cardType: 0
+        tickType: 0
+        turnDuration: -1
+        doesTicks: 1
+        id: 
+        shopIcon: {fileID: 0}
+        cost: 0
+        costMultiplier: 0
+        effectAmount: 0
+        rank: 0
+        description: 
+        associatedPiece: {fileID: 0}
+        associatedTile: {fileID: 0}
+        associatedPlayer: {fileID: 0}
+        associatedTeam: 0
+    - rid: 5687588152616943617
+      type: {class: TestRefresher2, ns: , asm: Assembly-CSharp}
+      data:
+        cardName: 
+        context: 0
+        targetType: 0
+        cardType: 0
+        tickType: 0
+        turnDuration: -1
+        doesTicks: 1
+        id: 
+        shopIcon: {fileID: 0}
+        cost: 0
+        costMultiplier: 0
+        effectAmount: 0
+        rank: 0
+        description: 
+        associatedPiece: {fileID: 0}
+        associatedTile: {fileID: 0}
+        associatedPlayer: {fileID: 0}
+        associatedTeam: 0
+    - rid: 5687588152616943619
+      type: {class: TestSlowDown, ns: , asm: Assembly-CSharp}
+      data:
+        cardName: 
+        context: 0
+        targetType: 0
+        cardType: 0
+        tickType: 0
+        turnDuration: -1
+        doesTicks: 1
+        id: 
+        shopIcon: {fileID: 0}
+        cost: 0
+        costMultiplier: 0
+        effectAmount: 0
+        rank: 0
+        description: 
+        associatedPiece: {fileID: 0}
+        associatedTile: {fileID: 0}
+        associatedPlayer: {fileID: 0}
+        associatedTeam: 0
 --- !u!4 &91122714
 Transform:
   m_ObjectHideFlags: 0
@@ -989,6 +1054,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   raycaster: {fileID: 1967457168}
   eventSystem: {fileID: 906631021}
+  hoverPieceDisplay: 0
+  hoverCardDisplay: 0
+  pDisplay: {fileID: 0}
+  cDisplay: {fileID: 0}
 --- !u!1 &386918823
 GameObject:
   m_ObjectHideFlags: 0
@@ -1042,7 +1111,8 @@ MonoBehaviour:
   panelText: {fileID: 910705347}
   panelRect: {fileID: 434289162}
   targetAlpha: 1
-  fadeTime: 0.5
+  fadeTime: 0.3
+  maxWidth: 200
   offset: {x: 25, y: 25}
 --- !u!1 &413510610
 GameObject:
@@ -4859,6 +4929,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   raycaster: {fileID: 1967457168}
   eventSystem: {fileID: 906631021}
+  hoverPieceDisplay: 0
+  hoverCardDisplay: 0
+  pDisplay: {fileID: 0}
+  cDisplay: {fileID: 0}
 --- !u!1 &1465582929
 GameObject:
   m_ObjectHideFlags: 0

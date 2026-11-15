@@ -14,6 +14,7 @@ public class TooltipManager : MonoBehaviour {
     [SerializeField] private RectTransform panelRect;
     [SerializeField] private float targetAlpha = .55f;
     [SerializeField] private float fadeTime = .5f;
+    [SerializeField] private float maxWidth = 200f;
 
     [Header("Settings")]
     [SerializeField] private Vector2 offset = new Vector2(25f, 25f); // Offset away
@@ -21,7 +22,7 @@ public class TooltipManager : MonoBehaviour {
     void Awake() {
         if (Instance == null) Instance = this;
         else Destroy(gameObject);
-
+        maxWidth = Screen.width / 3;
         HideTooltip();
     }
 
@@ -109,5 +110,8 @@ public class TooltipManager : MonoBehaviour {
         targetPosition.y = Mathf.Clamp(targetPosition.y, panelRect.rect.height, Screen.height);
 
         panelRect.position = targetPosition;
+        if (panelRect.rect.width > maxWidth) {
+            panelRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, maxWidth);
+        }
     }
 }

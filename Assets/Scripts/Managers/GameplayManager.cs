@@ -40,8 +40,8 @@ public class GameplayManager : MonoBehaviour {
     [SerializeField] private GameObject cardStockObject;
     [SerializeField] private GameObject pieceStockObject;
     [SerializeField] private GameObject shopItem;
-    private GameObject currentPlayerGO;
-    public Player currentPlayerScript;
+    [SerializeField] private GameObject currentPlayerGO;
+    [SerializeField] public Player currentPlayerScript;
 
     [Header("Settings")]
     public int playerCount; // Number of current players
@@ -52,10 +52,9 @@ public class GameplayManager : MonoBehaviour {
     private PieceData selectedPieceToBuy;   // Which one the player clicked in the UI
     private int selectedPieceIndex; // Unique stock index for deletion
 
-    [SerializeReference]
-    // Changing from CardData for a test
-    public List<CardData> availableCards;
-    private CardData selectedCardToBuy;
+    [SerializeReference, SubclassSelector]
+    public List<CardTestRoot> availableCards = new List<CardTestRoot>();
+    private CardTestRoot selectedCardToBuy;
     private int selectedCardIndex;
 
     [Header("Combat References")]
@@ -149,8 +148,8 @@ public class GameplayManager : MonoBehaviour {
     /// Handle the current phase
     /// </summary>
     private void HandleCurrentPhase() {
-
         switch (phase) {
+            
             case TurnPhase.RoundOneStart:
                 Debug.Log($"{currentPlayerGO.name} Start!");
                 currentPlayerScript.ResetMoves();
@@ -231,99 +230,48 @@ public class GameplayManager : MonoBehaviour {
                 if (InputManager.Controls.Player.Unselect.triggered) {
                     SetPhase(TurnPhase.Wait);
                     teamSelectPanel.SetActive(false);
-                    yesNoPanel.SetActive(false); 
+                    yesNoPanel.SetActive(false);
+                    EnableShop();
+                    EnableMainButtons();
                 }
                 if (InputManager.Controls.Player.Select.triggered) {
                     TargetType type = selectedCardToBuy.targetType;
                     Ray ray = Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue());
                     switch (type) {
-                        case TargetType.FriendlyPiece:
-                            // Check that the piece you are selecting is a friendly one
+                        case TargetType.Piece:
                             RaycastHit2D hit = Physics2D.GetRayIntersection(ray);
                             if (hit.collider != null) {
                                 Debug.Log($"2D Ray hit: {hit.collider.name} with tag: {hit.collider.tag}");
                                 if (hit.collider.CompareTag(pieceRef)) {
                                     Piece p = hit.collider.GetComponent<Piece>();
-                                    if (p != null && p.team == currentPlayerScript.team) {
-                                        Debug.Log("This is a friendly piece!");
+                                    if (p != null) {
+                                        Debug.Log("This is a piece!");
                                         selectedCardToBuy.PlayCard(currentPlayerScript, null, p, null, null, null);
                                         RemoveCardFromStock();
                                         SetPhase(TurnPhase.Wait);
+                                        EnableShop();
+                                        EnableMainButtons();
                                     }
                                 }
                             }
                             break;
-
-                        case TargetType.EnemyPiece:
-                            RaycastHit2D hit3 = Physics2D.GetRayIntersection(ray);
-                            if (hit3.collider != null) {
-                                if (hit3.collider.CompareTag(pieceRef)) {
-                                    Piece p = hit3.collider.GetComponent<Piece>();
-                                    if (p != null && p.team != currentPlayerScript.team) {
-                                        Debug.Log("This is an enemy piece!");
-                                        selectedCardToBuy.PlayCard(currentPlayerScript, null, p, null, null, null);
-                                        RemoveCardFromStock();
-                                        SetPhase(TurnPhase.Wait);
-                                    }
-                                }
-                            }
-                            break;
-
-                        case TargetType.EnemyTile:
+                        case TargetType.Tile:
                             RaycastHit2D hit2 = Physics2D.GetRayIntersection(ray);
                             if (hit2.collider != null) {
                                 if (hit2.collider.CompareTag(tileRef)) {
                                     Tile t = hit2.collider.GetComponent<Tile>();
-                                    if (t != null && t.team != currentPlayerScript.team) {
-                                        if (selectedCardToBuy.cardType == CardType.Imbue) {
-                                            RemoveCardFromStock();
-                                            SetPhase(TurnPhase.Wait);
-                                        }
-                                        else {
-                                            Team te = info.tile.team;
-                                            Player p = currentPlayerScript;
-                                            for (int i = 0; i < players.Count; i++) {
-                                                if (players[i].GetComponent<Player>().team == te) {
-                                                    p = players[i].GetComponent<Player>();
-                                                }
-                                            }
-                                            selectedCardToBuy.PlayCard(currentPlayerScript, p, null, null, t, null);
-                                            RemoveCardFromStock();
-                                            SetPhase(TurnPhase.Wait);
-                                        }
+                                    if (t != null) {
+                                        selectedCardToBuy.PlayCard(currentPlayerScript, null, null, null, t, null);
+                                        RemoveCardFromStock();
+                                        SetPhase(TurnPhase.Wait);
+                                        EnableShop();
+                                        EnableMainButtons();
                                     }
                                 }
                             }
                             break;
 
-                        case TargetType.FriendlyTile:
-                            RaycastHit2D hit6 = Physics2D.GetRayIntersection(ray);
-                            if (hit6.collider != null) {
-                                if (hit6.collider.CompareTag(tileRef)) {
-                                    Tile t = hit6.collider.GetComponent<Tile>();
-                                    if (t != null && t.team == currentPlayerScript.team) {
-                                        if (selectedCardToBuy.cardType == CardType.Imbue) {
-                                            RemoveCardFromStock();
-                                            SetPhase(TurnPhase.Wait);
-                                        }
-                                        else {
-                                            Team te = info.tile.team;
-                                            Player p = currentPlayerScript;
-                                            for (int i = 0; i < players.Count; i++) {
-                                                if (players[i].GetComponent<Player>().team == te) {
-                                                    p = players[i].GetComponent<Player>();
-                                                }
-                                            }
-                                            selectedCardToBuy.PlayCard(currentPlayerScript, p, null, null, t, null);
-                                            RemoveCardFromStock();
-                                            SetPhase(TurnPhase.Wait);
-                                        }
-                                    }
-                                }
-                            }
-                            break;
-
-                        case TargetType.MultiSelectTile:
+                        case TargetType.TwoTile:
                             RaycastHit2D hit4 = Physics2D.GetRayIntersection(ray);
                             if (hit4.collider != null) {
                                 if (hit4.collider.CompareTag(tileRef)) {
@@ -335,7 +283,7 @@ public class GameplayManager : MonoBehaviour {
                                 }
                             }
                             break;
-                        case TargetType.MultiSelectPiece:
+                        case TargetType.TwoPiece:
                             RaycastHit2D hit5 = Physics2D.GetRayIntersection(ray);
                             if (hit5.collider != null) {
                                 if (hit5.collider.CompareTag(pieceRef)) {
@@ -364,39 +312,41 @@ public class GameplayManager : MonoBehaviour {
             case TurnPhase.ChooseSecondCardTarget:
                 if (InputManager.Controls.Player.Unselect.triggered) {
                     SetPhase(TurnPhase.Wait);
+                    EnableShop();
+                    EnableMainButtons();
                 }
                 if (InputManager.Controls.Player.Select.triggered) {
                     TargetType type = selectedCardToBuy.targetType;
                     Ray ray = Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue());
                     switch (type) {
-                        case TargetType.MultiSelectTile:
+                        case TargetType.TwoTile:
                             RaycastHit2D hit = Physics2D.GetRayIntersection(ray);
                             if (hit.collider != null) {
                                 if (hit.collider.CompareTag(tileRef)) {
                                     Tile t = hit.collider.GetComponent<Tile>();
                                     if (t != null && t != firstSelectedTile) {
-                                        if (selectedCardToBuy.cardType == CardType.Single) {
-                                            selectedCardToBuy.PlayCard(currentPlayerScript, null, null, null, firstSelectedTile, t);
-                                            firstSelectedTile = null;
-                                            RemoveCardFromStock();
-                                            SetPhase(TurnPhase.Wait);
-                                        }
+                                        selectedCardToBuy.PlayCard(currentPlayerScript, null, null, null, firstSelectedTile, t);
+                                        firstSelectedTile = null;
+                                        RemoveCardFromStock();
+                                        SetPhase(TurnPhase.Wait);
+                                        EnableShop();
+                                        EnableMainButtons();
                                     }
                                 }
                             }
                             break;
-                        case TargetType.MultiSelectPiece:
+                        case TargetType.TwoPiece:
                             RaycastHit2D hit2 = Physics2D.GetRayIntersection(ray);
                             if (hit2.collider != null) {
                                 if (hit2.collider.CompareTag(pieceRef)) {
                                     Piece p = hit2.collider.GetComponent<Piece>();
                                     if (p != null && p != firstSelectedPiece) {
-                                        if (selectedCardToBuy.cardType == CardType.Single) {
-                                            selectedCardToBuy.PlayCard(currentPlayerScript, null, firstSelectedPiece, p, null, null);
-                                            firstSelectedTile = null;
-                                            RemoveCardFromStock();
-                                            SetPhase(TurnPhase.Wait);
-                                        }
+                                        selectedCardToBuy.PlayCard(currentPlayerScript, null, firstSelectedPiece, p, null, null);
+                                        firstSelectedTile = null;
+                                        RemoveCardFromStock();
+                                        SetPhase(TurnPhase.Wait);
+                                        EnableShop();
+                                        EnableMainButtons();
                                     }
                                 }
                             }
@@ -503,7 +453,7 @@ public class GameplayManager : MonoBehaviour {
     /// <summary>
     /// After the player picks a card from their stock, allow them to play it
     /// </summary>
-    public void ChooseCardToPlace(CardData p, int index) {
+    public void ChooseCardToPlace(CardTestRoot p, int index) {
         CloseCardStock();
         ClosePieceStock();
         DisableMainButtons();
@@ -563,7 +513,7 @@ public class GameplayManager : MonoBehaviour {
         // Init imbued cards
         Debug.Log("Init card");
         if (p.data.initCards != null && p.data.initCards.Count > 0) {
-            foreach (CardData card in p.data.initCards) {
+            foreach (CardTestRoot card in p.data.initCards) {
                 card.PlayCard(currentPlayerScript, null, p, null, null, null);
             }
         }
@@ -673,6 +623,8 @@ public class GameplayManager : MonoBehaviour {
             Debug.Log("Could not move piece, info.side is null");
         }
         debugReachable.Clear();
+        EnableShop();
+        EnableMainButtons();
 
         // If a battle is not being started, check grid conditions
         if (phase != TurnPhase.BattleStart) {
@@ -1022,10 +974,12 @@ public class GameplayManager : MonoBehaviour {
             p.setPlayerType(PlayerType.Human);
 
             // Get 2 random normal pieces
+            
             List<PieceData> randomPieces = GetXRandomPieces(2, Rank.One);
             foreach (PieceData piece in randomPieces) {
                 p.AddPieceToStock(piece);
             }
+            
 
             pGO.name = $"Player_{p.getTeam()}";
             players.Add(pGO);
@@ -1111,21 +1065,25 @@ public class GameplayManager : MonoBehaviour {
     /// Load in the new player's piece and card stock into the ScrollView
     /// </summary>
     void LoadNewPlayerInfo() {
-        foreach (PieceData piece in currentPlayerScript.piecesInStock) {
-            GameObject newItem = Instantiate(PieceDisplayPrefab);
-            PieceDisplay pieceDisplay = newItem.GetComponent<PieceDisplay>();
-            if (pieceDisplay != null) {
-                pieceDisplay.Initialize(piece);
+        if (currentPlayerScript.piecesInStock != null) {
+            foreach (PieceData piece in currentPlayerScript.piecesInStock) {
+                GameObject newItem = Instantiate(PieceDisplayPrefab);
+                PieceDisplay pieceDisplay = newItem.GetComponent<PieceDisplay>();
+                if (pieceDisplay != null) {
+                    pieceDisplay.Initialize(piece);
+                }
+                newItem.transform.SetParent(playerPieceStockContent, false);
             }
-            newItem.transform.SetParent(playerPieceStockContent, false);
         }
-        foreach (CardData card in currentPlayerScript.cardsInStock) {
-            GameObject newItem = Instantiate(CardDisplayPrefab);
-            CardDisplay cardDisplay = newItem.GetComponent<CardDisplay>();
-            if (cardDisplay != null) {
-                cardDisplay.Initialize(card);
+        if (currentPlayerScript.cardsInStock != null) {
+            foreach (CardTestRoot card in currentPlayerScript.cardsInStock) {
+                GameObject newItem = Instantiate(CardDisplayPrefab);
+                CardDisplay cardDisplay = newItem.GetComponent<CardDisplay>();
+                if (cardDisplay != null) {
+                    cardDisplay.Initialize(card);
+                }
+                newItem.transform.SetParent(playerCardStockContent, false);
             }
-            newItem.transform.SetParent(playerCardStockContent, false);
         }
         currentPlayerScript.AddMoney(GetSalary());
         GetPieceOrCardReward();
@@ -1146,9 +1104,9 @@ public class GameplayManager : MonoBehaviour {
                 if (p.data.hasRewardCards) {
                     if (currentRound % p.data.rewardCardRound == 0) {
                         Player player = GetPlayerFromTeam(p.team);
-                        foreach (CardData d in p.data.rewardCards) {
+                        foreach (CardTestRoot d in p.data.rewardCards) {
                             player.AddCardToStock(d);
-                            Debug.Log($"Gave {player} a {d.name} reward card because round is {currentRound}");
+                            Debug.Log($"Gave {player} a {d.cardName} reward card because round is {currentRound}");
                         }
                     }
                 }
@@ -1183,9 +1141,18 @@ public class GameplayManager : MonoBehaviour {
     /// </summary>
     /// 
     public void TickDownEffects() {
+        /*
         StatusHost[] allHosts = FindObjectsByType<StatusHost>(FindObjectsSortMode.None);
         foreach (var host in allHosts) {
             host.ProcessTurn();
+        }
+        */
+        TickDownPieces();
+    }
+
+    void TickDownPieces() {
+        foreach (Piece piece in piecesOnBoard) {
+            piece.TickDownNormalImbuedCards();
         }
     }
 
@@ -1351,7 +1318,9 @@ public class GameplayManager : MonoBehaviour {
             }
         }
         // Cards
-        foreach (CardData card in availableCards) {
+        foreach (CardTestRoot card in availableCards) {
+            card.Initialize();
+            
             GameObject button = Instantiate(shopItem);
 
             card.cost = Mathf.CeilToInt(card.costMultiplier * basePrice);
@@ -1407,6 +1376,8 @@ public class GameplayManager : MonoBehaviour {
         RemoveCardFromStock();
         teamSelectPanel.SetActive(false);
         SetPhase(TurnPhase.Wait);
+        EnableShop();
+        EnableMainButtons();
     }
 
     public void YesOption() {
@@ -1414,11 +1385,15 @@ public class GameplayManager : MonoBehaviour {
         RemoveCardFromStock();
         yesNoPanel.SetActive(false);
         SetPhase(TurnPhase.Wait);
+        EnableShop();
+        EnableMainButtons();
     }
 
     public void NoOption() {
         yesNoPanel.SetActive(false);
         SetPhase(TurnPhase.Wait);
+        EnableShop();
+        EnableMainButtons();
     }
 
     /// <summary>
@@ -1440,7 +1415,7 @@ public class GameplayManager : MonoBehaviour {
     /// Purchase either a piece or a card from the shop and add it to the player's stock. If they can't
     /// afford it, nothing happens
     /// </summary>
-    private void BuyItemFromShop(ScriptableObject data) {
+    private void BuyItemFromShop(System.Object data) {
         if (data.GetType() == typeof(PieceData)) {
             Debug.Log(pieceRef);
             selectedPieceToBuy = (PieceData)data;
@@ -1464,14 +1439,14 @@ public class GameplayManager : MonoBehaviour {
         }
         else {
             Debug.Log("Card");
-            selectedCardToBuy = (CardData)data;
+            selectedCardToBuy = (CardTestRoot)data;
             int cost = selectedCardToBuy.cost;
             if (currentPlayerScript.money - cost < 0) {
                 Debug.Log("Not enough moolah!");
                 return;
             }
             currentPlayerScript.money -= cost;
-            Debug.Log($"Selected {selectedCardToBuy.name} for ${selectedCardToBuy.cost}");
+            Debug.Log($"Selected {selectedCardToBuy.cardName} for ${selectedCardToBuy.cost}");
             currentPlayerScript.AddCardToStock(selectedCardToBuy);
             GameObject newItem = Instantiate(CardDisplayPrefab);
             CardDisplay pc = newItem.GetComponent<CardDisplay>();
@@ -1582,6 +1557,5 @@ public class GameplayManager : MonoBehaviour {
         }
         return null;
     }
-
     #endregion
 }

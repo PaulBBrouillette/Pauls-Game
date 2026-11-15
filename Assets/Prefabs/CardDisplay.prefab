@@ -104,5 +104,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 43ed6e841afd21849b3f52ea8f3468ba, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  popupDelay: 0.25
+  raycastHelper: {fileID: 0}
+  isHovered: 0
+  popupDelay: 0.15
   displayType: 

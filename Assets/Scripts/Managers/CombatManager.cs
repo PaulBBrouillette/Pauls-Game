@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
 using TMPro;
 using UnityEngine;
 
@@ -20,7 +19,7 @@ public class CombatManager : MonoBehaviour {
     public RectTransform canvasRect;
     private Piece attacker, defender;
     private bool isSneakAttack;
-    private StatusHost aHost, dHost, thisHost, otherHost;
+    //private StatusHost aHost, dHost, thisHost, otherHost;
     void Awake() {
         if (Instance == null) Instance = this;
         else Destroy(gameObject);
@@ -31,8 +30,8 @@ public class CombatManager : MonoBehaviour {
         this.attacker = attacker;
         this.defender = defender;
         this.isSneakAttack = isSneakAttack;
-        aHost = attacker.GetComponent<StatusHost>();
-        dHost = defender.GetComponent<StatusHost>();
+        //aHost = attacker.GetComponent<StatusHost>();
+        //dHost = defender.GetComponent<StatusHost>();
         phase = CombatPhase.Start;
     }
 
@@ -75,6 +74,7 @@ public class CombatManager : MonoBehaviour {
         phase = CombatPhase.WaitForInput;
     }
 
+    /*
     private float EvaluateMidBattleEffects(Piece piece, float baseDamage) {
         if (piece == attacker) {
             thisHost = aHost;
@@ -104,6 +104,7 @@ public class CombatManager : MonoBehaviour {
         }
         return Mathf.CeilToInt(modifiedDamage);
     }
+    */
 
     public IEnumerator ResolveCombatSequence(Piece attacker, Piece defender, int[] atkDice, int[] dfdDice, bool isSneakAttack) {
         RectTransform dfdHealthTxt = dfdHealthText.GetComponent<RectTransform>();
@@ -119,7 +120,9 @@ public class CombatManager : MonoBehaviour {
             int final = original;
             
             //total = EvaluateMidBattleEffects(attacker, total);
+            
             List<CardEffectData> effects = GetCardEffectsForDie(attacker);
+            /*
             if (isSneakAttack) {
                 effects.Add(new CardEffectData { cardName = "Sneak Attack", multiplier = 1.5f, displayColor = Color.green });
             }
@@ -128,6 +131,7 @@ public class CombatManager : MonoBehaviour {
                     final = Mathf.CeilToInt(final * effect.multiplier);
                 }
             }
+            */
 
             Debug.Log($"Attacker: Rolled dam was {original} but after multipliers is {final}");
 
@@ -197,6 +201,7 @@ public class CombatManager : MonoBehaviour {
 
     private List<CardEffectData> GetCardEffectsForDie(Piece piece) {
         List<CardEffectData> results = new List<CardEffectData>();
+        /*
         StatusHost host = piece.GetComponent<StatusHost>();
         if (host == null) return results;
 
@@ -210,6 +215,7 @@ public class CombatManager : MonoBehaviour {
                 }
             }
         }
+        */ 
         return results;
     }
 
@@ -219,13 +225,13 @@ public class CombatManager : MonoBehaviour {
         bool battleDone = false;
 
         // Process post-battle status effects (Survive Battle, Still Remains, etc.)
-        var atkEffects = ProcessPostBattleEffects(attacker, defender, destroyAtk);
-        var dfdEffects = ProcessPostBattleEffects(defender, attacker, destroyDfd);
+        //var atkEffects = ProcessPostBattleEffects(attacker, defender, destroyAtk);
+        //var dfdEffects = ProcessPostBattleEffects(defender, attacker, destroyDfd);
 
-        destroyAtk = atkEffects.destroy;
-        destroyDfd = dfdEffects.destroy;
+        //destroyAtk = atkEffects.destroy;
+        //destroyDfd = dfdEffects.destroy;
 
-        if (atkEffects.battleDone || dfdEffects.battleDone) {
+        if (destroyAtk || destroyDfd) {
             battleDone = true;
         }
 
@@ -247,38 +253,42 @@ public class CombatManager : MonoBehaviour {
         return battleDone;
     }
 
-    private (bool destroy, bool battleDone) ProcessPostBattleEffects(Piece self, Piece opponent, bool isMarkedForDeath) {
-        StatusHost host = self.GetComponent<StatusHost>();
-        bool battleDone = false;
+    
+    //private (bool destroy, bool battleDone) ProcessPostBattleEffects(Piece self, Piece opponent, bool isMarkedForDeath) {
+    //    /*
+    //    StatusHost host = self.GetComponent<StatusHost>();
+    //    bool battleDone = false;
 
-        if (host == null) return (isMarkedForDeath, battleDone);
+    //    if (host == null) return (isMarkedForDeath, battleDone);
 
-        for (int i = host.getEffects().Count - 1; i >= 0; i--) {
-            StatusEffect effect = host.getEffects()[i];
-            switch (effect.id) {
-                case CardId.AB_SRVBTL: // Survive battle
-                    if (isMarkedForDeath) {
-                        Debug.Log($"{self.name} is supposed to die, but activated Survive Battle");
-                        host.RemoveEffect(effect);
-                        self.currentHealth = 1;
-                        battleDone = true;
-                        isMarkedForDeath = false;
-                        StartCoroutine(AnimateAfterBattleEffects(self));
-                    }
-                    break;
-                case CardId.AB_STLRMN: // Still remains (gain health from opponent's negative health)
-                    if (opponent.currentHealth < 0) {
-                        host.RemoveEffect(effect);
-                        float bonusHealth = Mathf.Abs(opponent.currentHealth);
-                        self.currentHealth += bonusHealth;
-                        Debug.Log($"{self.name} activated Still Remains, gained {bonusHealth} health!");
-                    }
-                    break;
-            }
-        }
+    //    for (int i = host.getEffects().Count - 1; i >= 0; i--) {
+    //        StatusEffect effect = host.getEffects()[i];
+    //        switch (effect.id) {
+    //            case CardId.AB_SRVBTL: // Survive battle
+    //                if (isMarkedForDeath) {
+    //                    Debug.Log($"{self.name} is supposed to die, but activated Survive Battle");
+    //                    host.RemoveEffect(effect);
+    //                    self.currentHealth = 1;
+    //                    battleDone = true;
+    //                    isMarkedForDeath = false;
+    //                    StartCoroutine(AnimateAfterBattleEffects(self));
+    //                }
+    //                break;
+    //            case CardId.AB_STLRMN: // Still remains (gain health from opponent's negative health)
+    //                if (opponent.currentHealth < 0) {
+    //                    host.RemoveEffect(effect);
+    //                    float bonusHealth = Mathf.Abs(opponent.currentHealth);
+    //                    self.currentHealth += bonusHealth;
+    //                    Debug.Log($"{self.name} activated Still Remains, gained {bonusHealth} health!");
+    //                }
+    //                break;
+    //        }
+    //    }
 
-        return (isMarkedForDeath, battleDone);
-    }
+    //    */
+    //    return (isMarkedForDeath, battleDone);
+    //}
+    
 
     public IEnumerator AnimateAfterBattleEffects(Piece self) {
         Debug.Log("Start AnimateAfterBattleEffects");
