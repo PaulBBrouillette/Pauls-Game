@@ -27,16 +27,6 @@ public class TooltipManager : MonoBehaviour {
         HideTooltip();
     }
 
-    public void DisableForXSeconds(float seconds) {
-        StartCoroutine(DisableObjectRoutine(seconds));
-    }
-
-    private IEnumerator DisableObjectRoutine(float seconds) {
-        panelObject.SetActive(false);
-        yield return new WaitForSeconds(seconds);
-        panelObject.SetActive(true);
-    }
-
     public void ShowTooltip(string content, Vector2 mousePosition) {
         panelObject.SetActive(true);
         panelText.text = content;
