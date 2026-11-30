@@ -1,21 +1,22 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
-public enum CardContext { MainMap, Battle } // For right now cards can only be activated on the main map but CardContext tells where they will be activated, i.e. Bear One Another's Burdens will be CardContext MainMap and CardType OneTime which will activate immediately, but Wiederganger will be Imbue and BattleEnd and only be activated at the end of a battle 
-public enum TargetType { Piece, Tile, TwoPiece, TwoTile, Team, YesNo } // After selecting a card, this will determine what targets you can choose from
+//public enum CardContext { MainMap, Battle } // For right now cards can only be activated on the main map but CardContext tells where they will be activated, i.e. Bear One Another's Burdens will be CardContext MainMap and CardType OneTime which will activate immediately, but Wiederganger will be Imbue and BattleEnd and only be activated at the end of a battle 
+public enum TargetType { Piece, Tile, TwoPiece, TwoTile, Player, YesNo } // After selecting a card, this will determine what targets you can choose from
 public enum TickType { Normal, Battle } // Differentiates between when ticking down effects, Normal type tick down after every round, Battle tick down after they are used in battle
 public enum CardType { 
     Instant, // Card is played instantly, like Bear One Another's Burdens
     MoveRangeMod, // On main map, this effects the target's stats such as movement range
-    BattleStart, // Card effect is activated at the beginning of the battle
-    BattleDuring, // Card effect is activated during the battle like dice multipliers
+    BattleDiceMod, // Effects dice rolls during battle
+    BattleDiceEval, // Look closer at effects and possibly compare them with the other piece to determine what to do with dice
     BattleEnd, // Card effect is activated after a battle is concluded, like Wiederganger
 } 
 
 [Serializable]
-public abstract class CardTestRoot {
+public abstract class CardRoot {
     public string cardName;
-    public CardContext context;
+    //public CardContext context;
     public TargetType targetType;
     public CardType cardType;
     public TickType tickType;
@@ -34,6 +35,7 @@ public abstract class CardTestRoot {
     public Tile associatedTile;
     public Player associatedPlayer;
     public Team associatedTeam;
+    public string code; // Card unique string to quickly check for a specific card from a list of cards
    
     /// <summary>
     /// Declare any unique variables on card setup
@@ -52,6 +54,10 @@ public abstract class CardTestRoot {
         if (doesTicks && tickType == TickType.Battle) {
             turnDuration--;
         }
+    }
+
+    public virtual List<CardEffectData> DoDiceCalc(Piece piece1, Piece piece2, List<CardEffectData> piece1Effects, List<CardEffectData> piece2Effects, bool isSneakAttack) {
+        return null;
     }
 
     public virtual void EvaluateAfterBattle(bool isPieceDestroyed) {

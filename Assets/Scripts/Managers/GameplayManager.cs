@@ -37,6 +37,8 @@ public class GameplayManager : MonoBehaviour {
     [SerializeField] private Button backFromShopButton;
     [SerializeField] private Transform playerPieceStockContent; // Player's stock of pieces
     [SerializeField] private Transform playerCardStockContent; // Player's stock of cards
+    [SerializeField] private Button pieceButton;
+    [SerializeField] private Button cardButton;
     [SerializeField] private GameObject cardStockObject;
     [SerializeField] private GameObject pieceStockObject;
     [SerializeField] private GameObject shopItem;
@@ -53,8 +55,8 @@ public class GameplayManager : MonoBehaviour {
     private int selectedPieceIndex; // Unique stock index for deletion
 
     [SerializeReference, SubclassSelector]
-    public List<CardTestRoot> availableCards = new List<CardTestRoot>();
-    private CardTestRoot selectedCardToBuy;
+    public List<CardRoot> availableCards = new List<CardRoot>();
+    private CardRoot selectedCardToBuy;
     private int selectedCardIndex;
 
     [Header("Combat References")]
@@ -121,8 +123,8 @@ public class GameplayManager : MonoBehaviour {
         InitializePlayers();
         piecesOnBoard = new List<Piece>();
 
-        cardStockObject.SetActive(false);
-        pieceStockObject.SetActive(false);
+        //cardStockObject.SetActive(false);
+        //pieceStockObject.SetActive(false);
         shopPanel.SetActive(false);
         battlePanel.SetActive(false);
         shopButton.onClick.AddListener(OpenShop);
@@ -192,12 +194,12 @@ public class GameplayManager : MonoBehaviour {
                 
                 // Transition to Move if we grab a piece
                 if (InputManager.Controls.Player.Select.WasPressedThisFrame() && TryGrabPiece(info)) {
+                    ToggleStockContent(false);
+                    DisableMainButtons();
                     if (currentMovingPiece != null) {
                         TogglePieceColliders(false);
                     }
-                    ClosePieceStock();
-                    CloseCardStock();
-                    DisableMainButtons();
+                    ToggleStockButtons(false);
                     SetPhase(TurnPhase.MovePiece);
                 }
                 break;
@@ -207,8 +209,6 @@ public class GameplayManager : MonoBehaviour {
 
             case TurnPhase.PlacePiece:
                 DisableShop();
-                CloseCardStock();
-                ClosePieceStock();
                 info = GetPointerInfo();
                 HandlePlacementGhost(info);
                 // Right click to cancel
@@ -216,16 +216,20 @@ public class GameplayManager : MonoBehaviour {
                     SetPhase(TurnPhase.Wait);
                     EnableShop();
                     EnableMainButtons();
+                    ToggleStockButtons(true);
                 }
                 if (InputManager.Controls.Player.Select.triggered && info.tile != null && !info.isOccupied && info.tile.team == currentPlayerScript.team) {
+                    ToggleStockButtons(true);
                     PlacePiece(info.tile, info.direction, info.isTileA, info.side);
                     EnableShop();
                     EnableMainButtons();
+                    SoundManager.Instance.PlaySoundByType(SoundType.UI_SELECT);
                 }
                 break;
 
             case TurnPhase.ChooseCardTarget:
                 info = GetPointerInfo();
+            
                 // Right click to cancel
                 if (InputManager.Controls.Player.Unselect.triggered) {
                     SetPhase(TurnPhase.Wait);
@@ -233,6 +237,7 @@ public class GameplayManager : MonoBehaviour {
                     yesNoPanel.SetActive(false);
                     EnableShop();
                     EnableMainButtons();
+                    ToggleStockButtons(true);
                 }
                 if (InputManager.Controls.Player.Select.triggered) {
                     TargetType type = selectedCardToBuy.targetType;
@@ -251,6 +256,7 @@ public class GameplayManager : MonoBehaviour {
                                         SetPhase(TurnPhase.Wait);
                                         EnableShop();
                                         EnableMainButtons();
+                                        ToggleStockButtons(true);
                                     }
                                 }
                             }
@@ -266,6 +272,7 @@ public class GameplayManager : MonoBehaviour {
                                         SetPhase(TurnPhase.Wait);
                                         EnableShop();
                                         EnableMainButtons();
+                                        ToggleStockButtons(true);
                                     }
                                 }
                             }
@@ -298,7 +305,7 @@ public class GameplayManager : MonoBehaviour {
                     }
                 }
                 else {
-                    if (selectedCardToBuy.targetType == TargetType.Team) {
+                    if (selectedCardToBuy.targetType == TargetType.Player) {
                         // Wait for player to select team
                         teamSelectPanel.SetActive(true);
                     }
@@ -314,6 +321,7 @@ public class GameplayManager : MonoBehaviour {
                     SetPhase(TurnPhase.Wait);
                     EnableShop();
                     EnableMainButtons();
+                    ToggleStockButtons(true);
                 }
                 if (InputManager.Controls.Player.Select.triggered) {
                     TargetType type = selectedCardToBuy.targetType;
@@ -331,6 +339,7 @@ public class GameplayManager : MonoBehaviour {
                                         SetPhase(TurnPhase.Wait);
                                         EnableShop();
                                         EnableMainButtons();
+                                        ToggleStockButtons(true);
                                     }
                                 }
                             }
@@ -347,6 +356,7 @@ public class GameplayManager : MonoBehaviour {
                                         SetPhase(TurnPhase.Wait);
                                         EnableShop();
                                         EnableMainButtons();
+                                        ToggleStockButtons(true);
                                     }
                                 }
                             }
@@ -361,6 +371,7 @@ public class GameplayManager : MonoBehaviour {
                 UpdatePieceDrag(info);
                 if (InputManager.Controls.Player.Select.triggered) { // Press again to place
                     FinishPieceMove(info);
+                    ToggleStockButtons(true);
                 }
                 break;
 
@@ -439,12 +450,12 @@ public class GameplayManager : MonoBehaviour {
     /// After the player picks a piece from their stock, allow them to place it
     /// </summary>
     public void ChoosePieceToPlace(PieceData p, int index) {
-        CloseCardStock();
-        ClosePieceStock();
+        ToggleStockContent(false);
         DisableMainButtons();
         selectedPieceToBuy = p;
         selectedPieceIndex = index;
         SetPhase(TurnPhase.PlacePiece);
+        ToggleStockButtons(false);
         if (TooltipManager.Instance != null) {
             TooltipManager.Instance.HideTooltip();
         }
@@ -453,14 +464,14 @@ public class GameplayManager : MonoBehaviour {
     /// <summary>
     /// After the player picks a card from their stock, allow them to play it
     /// </summary>
-    public void ChooseCardToPlace(CardTestRoot p, int index) {
-        CloseCardStock();
-        ClosePieceStock();
+    public void ChooseCardToPlace(CardRoot p, int index) {
+        ToggleStockContent(false);
         DisableMainButtons();
         selectedCardToBuy = p;
         selectedCardIndex = index;
         Debug.Log($"You can place this card on a {p.targetType}");
         SetPhase(TurnPhase.ChooseCardTarget);
+        ToggleStockButtons(false);
         if (TooltipManager.Instance != null) {
             TooltipManager.Instance.HideTooltip();
         }
@@ -513,7 +524,7 @@ public class GameplayManager : MonoBehaviour {
         // Init imbued cards
         Debug.Log("Init card");
         if (p.data.initCards != null && p.data.initCards.Count > 0) {
-            foreach (CardTestRoot card in p.data.initCards) {
+            foreach (CardRoot card in p.data.initCards) {
                 card.PlayCard(currentPlayerScript, null, p, null, null, null);
             }
         }
@@ -549,25 +560,6 @@ public class GameplayManager : MonoBehaviour {
     /// and the current phase allows it
     /// </summary>
     /// <returns>Returns true if the piece can be grabbed and move, false otherwise</returns>
-
-    /*
-    private bool TryGrabPiece(PointerInfo info) {
-        Ray ray = Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue());
-        if (Physics.Raycast(ray, out RaycastHit hit)) {
-            if (hit.collider.CompareTag(pieceRef)) {
-                Piece p = hit.collider.GetComponent<Piece>();
-                if (p != null && p.getTeam() == currentPlayerScript.getTeam()) {
-                    currentMovingPiece = hit.collider.gameObject;
-                    originalPieceLocation = currentMovingPiece.transform.position;
-                    GetTouchingTiles(currentMovingPiece.GetComponent<Piece>().currentTile);
-                    debugReachable = GetReachableWithCost(p.currentSide, p.getTotalMoveRange());
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-    */
 
     private bool TryGrabPiece(PointerInfo info) {
         Collider2D hit = Physics2D.OverlapPoint(info.worldPoint);
@@ -916,8 +908,7 @@ public class GameplayManager : MonoBehaviour {
     /// </summary>
     void EndPlayerTurn() {
         SoundManager.Instance.PlaySoundByType(SoundType.UI_SELECT);
-        CloseCardStock();
-        ClosePieceStock();
+        ToggleStockContent(false);
         if (phase == TurnPhase.RoundOneWait) {
             SetPhase(TurnPhase.RoundOneTurnEnd);
         }
@@ -1076,7 +1067,7 @@ public class GameplayManager : MonoBehaviour {
             }
         }
         if (currentPlayerScript.cardsInStock != null) {
-            foreach (CardTestRoot card in currentPlayerScript.cardsInStock) {
+            foreach (CardRoot card in currentPlayerScript.cardsInStock) {
                 GameObject newItem = Instantiate(CardDisplayPrefab);
                 CardDisplay cardDisplay = newItem.GetComponent<CardDisplay>();
                 if (cardDisplay != null) {
@@ -1104,7 +1095,7 @@ public class GameplayManager : MonoBehaviour {
                 if (p.data.hasRewardCards) {
                     if (currentRound % p.data.rewardCardRound == 0) {
                         Player player = GetPlayerFromTeam(p.team);
-                        foreach (CardTestRoot d in p.data.rewardCards) {
+                        foreach (CardRoot d in p.data.rewardCards) {
                             player.AddCardToStock(d);
                             Debug.Log($"Gave {player} a {d.cardName} reward card because round is {currentRound}");
                         }
@@ -1287,7 +1278,21 @@ public class GameplayManager : MonoBehaviour {
     /// Turns on each piece's BoxCollider2D if toggle is true and vice versa
     /// </summary>
     private void TogglePieceColliders(bool toggle) {
-        foreach (Piece p in piecesOnBoard) { p.GetComponent<BoxCollider2D>().enabled = toggle; }
+        foreach (Piece p in piecesOnBoard) { 
+            p.GetComponent<BoxCollider2D>().enabled = toggle; 
+            p.GetComponent<PieceHoverHandler>().enabled = toggle;
+        }
+    }
+    // Disable or enable the stock buttons
+    private void ToggleStockButtons(bool toggle) {
+        pieceButton.enabled = toggle;
+        cardButton.enabled = toggle;
+    }
+
+    // Show or hide the stock content
+    private void ToggleStockContent(bool toggle) {
+        cardStockObject.GetComponent<SlideStock>().Toggle(toggle);
+        pieceStockObject.GetComponent<SlideStock>().Toggle(toggle);
     }
 
     #endregion
@@ -1318,7 +1323,7 @@ public class GameplayManager : MonoBehaviour {
             }
         }
         // Cards
-        foreach (CardTestRoot card in availableCards) {
+        foreach (CardRoot card in availableCards) {
             card.Initialize();
             
             GameObject button = Instantiate(shopItem);
@@ -1378,6 +1383,7 @@ public class GameplayManager : MonoBehaviour {
         SetPhase(TurnPhase.Wait);
         EnableShop();
         EnableMainButtons();
+        ToggleStockButtons(true);
     }
 
     public void YesOption() {
@@ -1387,6 +1393,7 @@ public class GameplayManager : MonoBehaviour {
         SetPhase(TurnPhase.Wait);
         EnableShop();
         EnableMainButtons();
+        ToggleStockButtons(true);
     }
 
     public void NoOption() {
@@ -1394,6 +1401,7 @@ public class GameplayManager : MonoBehaviour {
         SetPhase(TurnPhase.Wait);
         EnableShop();
         EnableMainButtons();
+        ToggleStockButtons(true);
     }
 
     /// <summary>
@@ -1439,7 +1447,7 @@ public class GameplayManager : MonoBehaviour {
         }
         else {
             Debug.Log("Card");
-            selectedCardToBuy = (CardTestRoot)data;
+            selectedCardToBuy = (CardRoot)data;
             int cost = selectedCardToBuy.cost;
             if (currentPlayerScript.money - cost < 0) {
                 Debug.Log("Not enough moolah!");
@@ -1459,8 +1467,7 @@ public class GameplayManager : MonoBehaviour {
 
     void OpenShop() {
         SoundManager.Instance.PlaySoundByType(SoundType.UI_SELECT);
-        CloseCardStock();
-        ClosePieceStock();
+        ToggleStockContent(false);
         shopPanel.SetActive(true);
         mainUIPanel.SetActive(false);
         SetPhase(TurnPhase.Buy);
@@ -1485,50 +1492,6 @@ public class GameplayManager : MonoBehaviour {
                 }
             }
         }
-    }
-
-    public void ToggleCardStock() {
-        SoundManager.Instance.PlaySoundByType(SoundType.UI_SELECT);
-        cardStockObject.SetActive(!cardStockObject.activeSelf);
-        if (cardStockObject.activeSelf) {
-            //TogglePieceColliders(false);
-        }
-        /*
-        else {
-            // Also check that piece stock is open, if it is, don't activate colliders
-            if (!pieceStockObject.activeSelf) {
-                TogglePieceColliders(true);
-            }
-        }
-        */
-    }
-
-    public void TogglePieceStock() {
-        SoundManager.Instance.PlaySoundByType(SoundType.UI_SELECT);
-        pieceStockObject.SetActive(!pieceStockObject.activeSelf);
-        if (pieceStockObject.activeSelf) {
-            //TogglePieceColliders(false);
-        }
-        /*
-        else {
-            // Also check that card stock is open, if it is, don't activate colliders
-            if (!cardStockObject.activeSelf) {
-                TogglePieceColliders(true);
-            }
-        }
-        */
-    }
-
-    void CloseCardStock() {
-        SoundManager.Instance.PlaySoundByType(SoundType.UI_SELECT);
-        cardStockObject.SetActive(false);
-        TogglePieceColliders(true);
-    }
-
-    void ClosePieceStock() {
-        SoundManager.Instance.PlaySoundByType(SoundType.UI_SELECT);
-        pieceStockObject.SetActive(false);
-        TogglePieceColliders(true);
     }
 
     void DisableShop() {

@@ -2,8 +2,7 @@ using UnityEngine;
 using System;
 
 [Serializable]
-public class TestRefresher2 : CardTestRoot
-{
+public class Refresher2 : CardRoot {
     public override void Initialize() {
         cardType = CardType.Instant;
         rank = Rank.Two;

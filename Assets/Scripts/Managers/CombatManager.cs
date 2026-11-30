@@ -74,72 +74,50 @@ public class CombatManager : MonoBehaviour {
         phase = CombatPhase.WaitForInput;
     }
 
-    /*
-    private float EvaluateMidBattleEffects(Piece piece, float baseDamage) {
-        if (piece == attacker) {
-            thisHost = aHost;
-            otherHost = dHost;
-        }
-        else {
-            thisHost = dHost;
-            otherHost = aHost;
-        }
-
-        // Look at the piece who is rolling right now
-        float modifiedDamage = baseDamage;
-        foreach (StatusEffect effect in thisHost.getEffects()) {
-            if (effect.id == CardId.N_CONFLP) {
-                if (UnityEngine.Random.Range(0, 2) == 0) {
-                    modifiedDamage *= 2.0f;
-                }
-                else {
-                    modifiedDamage *= .25f;
-                }
-            }
-        }
-
-        // Now look at the piece getting attacked and see if they will modify damage
-        foreach (StatusEffect effect in otherHost.getEffects()) {
-
-        }
-        return Mathf.CeilToInt(modifiedDamage);
-    }
-    */
-
     public IEnumerator ResolveCombatSequence(Piece attacker, Piece defender, int[] atkDice, int[] dfdDice, bool isSneakAttack) {
         RectTransform dfdHealthTxt = dfdHealthText.GetComponent<RectTransform>();
         TargetShaker dfdShaker = dfdHealthText.GetComponent<TargetShaker>();
         RectTransform atkHealthTxt = atkHealthText.GetComponent<RectTransform>();
         TargetShaker atkShaker = atkHealthText.GetComponent<TargetShaker>();
 
+        // 1. Gather both lists of effects upfront
+        List<CardEffectData> atkEffects = GetCardEffectsForDie(attacker);
+        if (isSneakAttack) {
+            atkEffects.Add(new CardEffectData {
+                cardName = "Sneak Attack",
+                multiplier = 1.5f,
+                displayColor = Color.green
+            });
+        }
+
+        List<CardEffectData> dfdEffects = GetCardEffectsForDie(defender);
+
+        // Look at BattleDiceEval cards
+        atkEffects = GetCardEffectsEvals(attacker, defender, atkEffects, dfdEffects);
+        dfdEffects = GetCardEffectsEvals(defender, attacker, dfdEffects, atkEffects);
+
+        // 2. Process Attacker Dice
         foreach (float rolledValue in atkDice) {
             GameObject die = Instantiate(UIDie, DiceLocation.transform.localScale, Quaternion.identity);
             die.transform.SetParent(DiceLocation.transform, false);
             DiceUI ds = die.GetComponent<DiceUI>();
+
             int original = Mathf.CeilToInt(rolledValue);
             int final = original;
-            
-            //total = EvaluateMidBattleEffects(attacker, total);
-            
-            List<CardEffectData> effects = GetCardEffectsForDie(attacker);
-            /*
-            if (isSneakAttack) {
-                effects.Add(new CardEffectData { cardName = "Sneak Attack", multiplier = 1.5f, displayColor = Color.green });
-            }
-            if (effects.Count > 0) {
-                foreach (CardEffectData effect in effects) {
+
+            if (atkEffects.Count > 0) {
+                foreach (CardEffectData effect in atkEffects) {
                     final = Mathf.CeilToInt(final * effect.multiplier);
                 }
             }
-            */
 
             Debug.Log($"Attacker: Rolled dam was {original} but after multipliers is {final}");
 
             yield return StartCoroutine(ds.AnimateDice(
-                Mathf.CeilToInt(original),
-                Mathf.CeilToInt(final),
+                original,
+                final,
                 dfdHealthTxt,
-                effects,
+                atkEffects,
                 () => {
                     if (dfdShaker != null) {
                         dfdShaker.StartCoroutine(dfdShaker.ShakeUI());
@@ -151,6 +129,7 @@ public class CombatManager : MonoBehaviour {
             UpdateUI(attacker, defender); // Instantly updates the health text on screen
         }
 
+        // 3. Process Defender Dice
         foreach (int rolledValue in dfdDice) {
             GameObject die = Instantiate(UIDie, DiceLocation.transform.localScale, Quaternion.identity);
             die.transform.SetParent(DiceLocation.transform, false);
@@ -158,25 +137,20 @@ public class CombatManager : MonoBehaviour {
 
             int original = Mathf.CeilToInt(rolledValue);
             int final = original;
-            //if (isSneakAttack) { total *= 1.5f; }
-            //total = EvaluateMidBattleEffects(attacker, total);
-            List<CardEffectData> effects = GetCardEffectsForDie(defender);
 
-            if (effects.Count > 0) {
-                foreach (CardEffectData effect in effects) {
+            if (dfdEffects.Count > 0) {
+                foreach (CardEffectData effect in dfdEffects) {
                     final = Mathf.CeilToInt(final * effect.multiplier);
                 }
             }
 
-            //float total = rolledValue;
-            //total = EvaluateMidBattleEffects(defender, total);
-            Debug.Log($"Attacker: Rolled dam was {original} but after multipliers is {final}");
+            Debug.Log($"Defender: Rolled dam was {original} but after multipliers is {final}");
 
             yield return StartCoroutine(ds.AnimateDice(
-                Mathf.CeilToInt(original),
-                Mathf.CeilToInt(final),
+                original,
+                final,
                 atkHealthTxt,
-                effects,
+                dfdEffects,
                 () => {
                     if (atkShaker != null) {
                         atkShaker.StartCoroutine(atkShaker.ShakeUI());
@@ -187,12 +161,13 @@ public class CombatManager : MonoBehaviour {
             attacker.currentHealth -= final;
             UpdateUI(attacker, defender);
         }
-        
+
         bool battleDone = ExecutePostBattlePhase(attacker, defender);
         if (battleDone) {
             ShowResult(attacker, defender);
             GameplayManager.Instance.SetPhase(TurnPhase.BattleEnd);
             phase = CombatPhase.End;
+            TickDownCards();
         }
         else {
             phase = CombatPhase.WaitForInput;
@@ -201,22 +176,21 @@ public class CombatManager : MonoBehaviour {
 
     private List<CardEffectData> GetCardEffectsForDie(Piece piece) {
         List<CardEffectData> results = new List<CardEffectData>();
-        /*
-        StatusHost host = piece.GetComponent<StatusHost>();
-        if (host == null) return results;
-
-        foreach (StatusEffect effect in host.getEffects()) {
-            if (effect.id == CardId.N_CONFLP) {
-                if (UnityEngine.Random.Range(0, 2) == 0) {
-                    results.Add(new CardEffectData { cardName = "Coin Flip", multiplier = 2.0f, displayColor = Color.green });
-                }
-                else {
-                    results.Add(new CardEffectData { cardName = "Coin Flip", multiplier = 0.25f, displayColor = Color.yellow });
-                }
+        foreach (CardRoot card in piece.imbuedCards) {
+            if (card.cardType == CardType.BattleDiceMod) {
+                results.Add(new CardEffectData { cardName = card.cardName, multiplier = card.effectAmount, displayColor = Color.green });
             }
         }
-        */ 
         return results;
+    }
+
+    private List<CardEffectData> GetCardEffectsEvals(Piece piece1, Piece piece2, List<CardEffectData> piece1Effects, List<CardEffectData> piece2Effects) {
+        foreach (CardRoot card in piece1.imbuedCards) {
+            if (card.cardType == CardType.BattleDiceEval) {
+                piece1Effects = card.DoDiceCalc(piece1, piece2, piece1Effects, piece2Effects, isSneakAttack);
+            }
+        }
+        return piece1Effects;
     }
 
     private bool ExecutePostBattlePhase(Piece attacker, Piece defender) {
@@ -331,5 +305,10 @@ public class CombatManager : MonoBehaviour {
         else if (defender.currentHealth <= 0) {
             resultText.text = "Defender destroyed";
         }
+    }
+
+    private void TickDownCards() {
+        attacker.TickDownBattleImbuedCards();
+        defender.TickDownBattleImbuedCards();
     }
 }

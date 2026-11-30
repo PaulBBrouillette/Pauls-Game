@@ -92,32 +92,18 @@ public class PieceHoverHandler : MonoBehaviour {
     }
 
     string BuildEffectList(Piece piece, string str) {
-        List<CardTestRoot> imbuedCards = piece.imbuedCards;
+        List<CardRoot> imbuedCards = piece.imbuedCards;
         if (imbuedCards == null || imbuedCards.Count == 0) {
             return str;
         }
         else {
             str += "\n\nEffects:";
-            foreach (CardTestRoot card in imbuedCards) {
+            foreach (CardRoot card in imbuedCards) {
                 str += "\n" + card.cardName;
                 if (card.doesTicks) str += $"({card.turnDuration})";
             }
             return str;
         }
-
-        //StatusHost host = piece.GetComponent<StatusHost>();
-        /*
-        if (host == null || host.getEffects() == null || host.getEffects().Count == 0) {
-            return str;
-        }
-        else {
-            str += "\n\nEffects:";
-            foreach (StatusEffect effect in host.getEffects()) {
-                str += "\n" + effect.effectName;
-            }
-            return str;
-        }
-        */
     }
 
     string BuildMoveRange(Piece piece, string str) {
@@ -131,6 +117,6 @@ public class PieceHoverHandler : MonoBehaviour {
             low++;
             high += i;
         }
-        return str + $"\n\nDice per roll:{low}-{high}";
+        return str + $"\n\nDamage per die:{low}-{high}";
     }
 }

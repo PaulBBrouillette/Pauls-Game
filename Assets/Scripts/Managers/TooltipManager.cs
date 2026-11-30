@@ -15,6 +15,7 @@ public class TooltipManager : MonoBehaviour {
     [SerializeField] private float targetAlpha = .55f;
     [SerializeField] private float fadeTime = .5f;
     [SerializeField] private float maxWidth = 200f;
+    bool canPopup = true;
 
     [Header("Settings")]
     [SerializeField] private Vector2 offset = new Vector2(25f, 25f); // Offset away
@@ -24,6 +25,16 @@ public class TooltipManager : MonoBehaviour {
         else Destroy(gameObject);
         maxWidth = Screen.width / 3;
         HideTooltip();
+    }
+
+    public void DisableForXSeconds(float seconds) {
+        StartCoroutine(DisableObjectRoutine(seconds));
+    }
+
+    private IEnumerator DisableObjectRoutine(float seconds) {
+        panelObject.SetActive(false);
+        yield return new WaitForSeconds(seconds);
+        panelObject.SetActive(true);
     }
 
     public void ShowTooltip(string content, Vector2 mousePosition) {

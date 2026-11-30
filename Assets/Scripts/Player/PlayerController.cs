@@ -8,9 +8,9 @@ public class Player : MonoBehaviour {
     public Team team;
     public PlayerType type;
     [SerializeReference, SubclassSelector]
-    public List<CardTestRoot> cardsInStock; // Purchased cards from the store
+    public List<CardRoot> cardsInStock; // Purchased cards from the store
     public List<PieceData> piecesInStock; // Purchased pieces from the store
-    public List<CardTestRoot> imbuedCards; // Effects currently imbued on this player
+    public List<CardRoot> imbuedCards; // Effects currently imbued on this player
     public int ownedTiles;
 
     public void setTeam(Team team) {
@@ -39,6 +39,7 @@ public class Player : MonoBehaviour {
 
     public void ResetMoves() {
         this.remainingPieceMoves = initPieceMoves;
+        /*
         StatusHost host = GetComponent<StatusHost>();
         foreach (StatusEffect effect in host.getEffects()) {
             Debug.Log("Effect: " + effect.effectName);
@@ -47,6 +48,7 @@ public class Player : MonoBehaviour {
                 this.remainingPieceMoves = (int)effect.power;
             }
         }
+        */
     }
 
     public void AddPieceToStock(PieceData piece) {
@@ -57,17 +59,17 @@ public class Player : MonoBehaviour {
         piecesInStock.Remove(piece);
     }
 
-    public void AddCardToStock(CardTestRoot card) {
+    public void AddCardToStock(CardRoot card) {
         cardsInStock.Add(card);
     }
 
-    public void RemoveCardFromStock(CardTestRoot card) { 
+    public void RemoveCardFromStock(CardRoot card) { 
         cardsInStock.Remove(card);
     }
 
     public int GetTotalMoveRange() {
         int totalMoves = remainingPieceMoves;
-
+        /*
         StatusHost host = GetComponent<StatusHost>();
         foreach (StatusEffect effect in host.getEffects()) {
             // Homeopathic Delusion
@@ -75,7 +77,7 @@ public class Player : MonoBehaviour {
                 return (int)effect.power;
             }
         }
-
+        */
         return totalMoves;
     }
 }

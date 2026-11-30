@@ -13,7 +13,7 @@ public class Piece : MonoBehaviour
     public int movesRemaining; // The amount of moves remaining for this piece for this turn
     public Tile currentTile;
     [SerializeField]
-    public List<CardTestRoot> imbuedCards = new List<CardTestRoot>();
+    public List<CardRoot> imbuedCards = new List<CardRoot>();
 
     public void Initialize(PieceData data, Team team) {
         this.data = data;
@@ -23,14 +23,25 @@ public class Piece : MonoBehaviour
 
     public void TickDownNormalImbuedCards() {
         for (int i = imbuedCards.Count - 1; i >= 0; i--) {
-            CardTestRoot card = imbuedCards[i];
+            CardRoot card = imbuedCards[i];
             if (TickType.Normal == card.tickType) {
                 card.TickDownNormal();
                 if (card.turnDuration <= 0) {
                     RemoveImbuedCard(card);
                 }
             }
+        }
+    }
 
+    public void TickDownBattleImbuedCards() {
+        for (int i = imbuedCards.Count - 1; i >= 0; i--) {
+            CardRoot card = imbuedCards[i];
+            if (TickType.Battle == card.tickType) {
+                card.TickDownBattle();
+                if (card.turnDuration <= 0) {
+                    RemoveImbuedCard(card);
+                }
+            }
         }
     }
 
@@ -51,11 +62,11 @@ public class Piece : MonoBehaviour
         movesRemaining = data.moveRange;
     }
 
-    public void AddImbuedCard(CardTestRoot card) {
+    public void AddImbuedCard(CardRoot card) {
         imbuedCards.Add(card);
     }
 
-    public void RemoveImbuedCard(CardTestRoot card) {
+    public void RemoveImbuedCard(CardRoot card) {
         imbuedCards.Remove(card);
     }
 
@@ -63,7 +74,7 @@ public class Piece : MonoBehaviour
     public int getTotalMoveRange() {
         int totalMoves = movesRemaining;
 
-        foreach (CardTestRoot card in imbuedCards) {
+        foreach (CardRoot card in imbuedCards) {
             if (card.cardType == CardType.MoveRangeMod) {
                 totalMoves = (int)card.DoMovementCalc();
             }

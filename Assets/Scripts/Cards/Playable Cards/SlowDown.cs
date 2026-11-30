@@ -1,8 +1,7 @@
 using System;
 
 [Serializable]
-public class TestSlowDown : CardTestRoot
-{
+public class SlowDown : CardRoot {
     public override void Initialize() {
         cardType = CardType.MoveRangeMod;
         rank = Rank.One;

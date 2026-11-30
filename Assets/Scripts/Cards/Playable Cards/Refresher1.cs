@@ -2,7 +2,7 @@ using UnityEngine;
 using System;
 
 [Serializable]
-public class TestRefresher1 : CardTestRoot {
+public class Refresher1 : CardRoot {
 
     public override void Initialize() {
         cardType = CardType.Instant;
