@@ -15,7 +15,6 @@ public class TooltipManager : MonoBehaviour {
     [SerializeField] private float targetAlpha = .55f;
     [SerializeField] private float fadeTime = .5f;
     [SerializeField] private float maxWidth = 200f;
-    bool canPopup = true;
 
     [Header("Settings")]
     [SerializeField] private Vector2 offset = new Vector2(25f, 25f); // Offset away

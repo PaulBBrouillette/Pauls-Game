@@ -1,0 +1,57 @@
+using System.Collections;
+using UnityEngine;
+
+public class ShopIcon : MonoBehaviour {
+    [SerializeField] private float maxAngle = 15f;
+    [SerializeField] private float swingDuration = 0.5f;
+    [SerializeField] private float minWaitInterval = 1.5f;
+    [SerializeField] private float maxWaitInterval = 3.0f;
+    [SerializeField] private bool randomizeStartDelay = true;
+    [SerializeField] private AnimationCurve swingaling;
+    private Coroutine swingCoroutine;
+
+    private void OnEnable() {
+        swingCoroutine = StartCoroutine(SwingLoop());
+    }
+
+    private void OnDisable() {
+        if (swingCoroutine != null) {
+            StopCoroutine(swingCoroutine);
+            swingCoroutine = null;
+        }
+        transform.localRotation = Quaternion.identity;
+    }
+
+    private IEnumerator SwingLoop() {
+        bool swingRight = Random.value > 0.5f;
+        float initialZ = swingRight ? maxAngle : -maxAngle;
+        transform.localRotation = Quaternion.Euler(0f, 0f, initialZ);
+
+        while (true) {
+            float randomInterval = Random.Range(minWaitInterval, maxWaitInterval);
+            float pauseTime = Mathf.Max(0f, randomInterval - swingDuration);
+            float waitTimer = 0f;
+            while (waitTimer < pauseTime) {
+                waitTimer += Time.deltaTime;
+                yield return null;
+            }
+
+            Quaternion startRot = transform.localRotation;
+            float targetZ = swingRight ? -maxAngle : maxAngle;
+            Quaternion endRot = Quaternion.Euler(0f, 0f, targetZ);
+
+            float elapsed = 0f;
+            while (elapsed < swingDuration) {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / swingDuration);
+                float curveValue = swingaling.Evaluate(t);
+
+                transform.localRotation = Quaternion.LerpUnclamped(startRot, endRot, curveValue);
+                yield return null;
+            }
+
+            transform.localRotation = endRot;
+            swingRight = !swingRight;
+        }
+    }
+}
