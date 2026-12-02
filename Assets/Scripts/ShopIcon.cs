@@ -2,11 +2,12 @@ using System.Collections;
 using UnityEngine;
 
 public class ShopIcon : MonoBehaviour {
+    private float initMaxAngle = 15f;
+    private float initSwingDuration = .5f;
     [SerializeField] private float maxAngle = 15f;
-    [SerializeField] private float swingDuration = 0.5f;
+    [SerializeField] private float swingDuration = .5f;
     [SerializeField] private float minWaitInterval = 1.5f;
-    [SerializeField] private float maxWaitInterval = 3.0f;
-    [SerializeField] private bool randomizeStartDelay = true;
+    [SerializeField] private float maxWaitInterval = 2.5f;
     [SerializeField] private AnimationCurve swingaling;
     private Coroutine swingCoroutine;
 
@@ -28,6 +29,8 @@ public class ShopIcon : MonoBehaviour {
         transform.localRotation = Quaternion.Euler(0f, 0f, initialZ);
 
         while (true) {
+            swingDuration = Random.Range(initSwingDuration, initSwingDuration + 1f);
+            maxAngle = Random.Range(initMaxAngle - 7, initMaxAngle + 25);
             float randomInterval = Random.Range(minWaitInterval, maxWaitInterval);
             float pauseTime = Mathf.Max(0f, randomInterval - swingDuration);
             float waitTimer = 0f;

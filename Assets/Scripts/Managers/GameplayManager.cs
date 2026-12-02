@@ -42,6 +42,7 @@ public class GameplayManager : MonoBehaviour {
     [SerializeField] private GameObject cardStockObject;
     [SerializeField] private GameObject pieceStockObject;
     [SerializeField] private GameObject shopItem;
+    [SerializeField] private ShopIcon shopIcon;
     [SerializeField] private GameObject currentPlayerGO;
     [SerializeField] public Player currentPlayerScript;
 
@@ -1306,22 +1307,21 @@ public class GameplayManager : MonoBehaviour {
 
         // Pieces
         foreach (PieceData piece in availablePieces) {
-            GameObject button = Instantiate(shopItem);
+            ShopIcon icon = Instantiate(shopIcon);
 
             piece.cost = Mathf.CeilToInt(piece.costMultiplier * basePrice);
             piece.moveRange = Mathf.CeilToInt(piece.mvRgMultiplier * baseMoveRange);
             piece.initMaxHealth = Mathf.CeilToInt(piece.healthMultiplier * initAvgTiles);
 
-            button.transform.SetParent(shopPanel.transform);
-            TMP_Text tmpText = button.GetComponentInChildren<TMP_Text>();
-            if (tmpText != null) {
-                tmpText.text = piece.name + " $" + piece.cost;
-            }
-            Button buttonComponent = button.GetComponent<Button>();
+            icon.transform.SetParent(shopPanel.transform);
+            icon.GetComponent<Image>().sprite = piece.mapIcon;
+            
+            Button buttonComponent = icon.GetComponent<Button>();
             if (buttonComponent != null) {
                 buttonComponent.onClick.AddListener(() => BuyItemFromShop(piece));
             }
         }
+        /*
         // Cards
         foreach (CardRoot card in availableCards) {
             card.Initialize();
@@ -1340,6 +1340,7 @@ public class GameplayManager : MonoBehaviour {
                 buttonComponent.onClick.AddListener(() => BuyItemFromShop(card));
             }
         }
+        */
     }
 
     /// <summary>
