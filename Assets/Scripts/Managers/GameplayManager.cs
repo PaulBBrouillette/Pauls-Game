@@ -187,11 +187,6 @@ public class GameplayManager : MonoBehaviour {
                 info = GetPointerInfo();
                 activeGhost.SetActive(false);
                 Ray rayz = Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue());
-
-                RaycastHit2D hitz = Physics2D.GetRayIntersection(rayz);
-                if (hitz.collider != null) {
-                    
-                }
                 
                 // Transition to Move if we grab a piece
                 if (InputManager.Controls.Player.Select.WasPressedThisFrame() && TryGrabPiece(info)) {
@@ -571,6 +566,7 @@ public class GameplayManager : MonoBehaviour {
                 originalPieceLocation = currentMovingPiece.transform.position;
                 GetTouchingTiles(currentMovingPiece.GetComponent<Piece>().currentTile);
                 debugReachable = GetReachableWithCost(p.currentSide, p.getTotalMoveRange());
+                p.GetComponent<PieceHoverHandler>().StopHover();
                 return true;
             }
         }

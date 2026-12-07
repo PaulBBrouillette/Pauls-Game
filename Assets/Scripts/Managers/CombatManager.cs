@@ -19,7 +19,6 @@ public class CombatManager : MonoBehaviour {
     public RectTransform canvasRect;
     private Piece attacker, defender;
     private bool isSneakAttack;
-    //private StatusHost aHost, dHost, thisHost, otherHost;
     void Awake() {
         if (Instance == null) Instance = this;
         else Destroy(gameObject);
@@ -30,8 +29,6 @@ public class CombatManager : MonoBehaviour {
         this.attacker = attacker;
         this.defender = defender;
         this.isSneakAttack = isSneakAttack;
-        //aHost = attacker.GetComponent<StatusHost>();
-        //dHost = defender.GetComponent<StatusHost>();
         phase = CombatPhase.Start;
     }
 
@@ -96,7 +93,6 @@ public class CombatManager : MonoBehaviour {
         atkEffects = GetCardEffectsEvals(attacker, defender, atkEffects, dfdEffects);
         dfdEffects = GetCardEffectsEvals(defender, attacker, dfdEffects, atkEffects);
 
-        // 2. Process Attacker Dice
         foreach (float rolledValue in atkDice) {
             GameObject die = Instantiate(UIDie, DiceLocation.transform.localScale, Quaternion.identity);
             die.transform.SetParent(DiceLocation.transform, false);
@@ -129,7 +125,6 @@ public class CombatManager : MonoBehaviour {
             UpdateUI(attacker, defender); // Instantly updates the health text on screen
         }
 
-        // 3. Process Defender Dice
         foreach (int rolledValue in dfdDice) {
             GameObject die = Instantiate(UIDie, DiceLocation.transform.localScale, Quaternion.identity);
             die.transform.SetParent(DiceLocation.transform, false);

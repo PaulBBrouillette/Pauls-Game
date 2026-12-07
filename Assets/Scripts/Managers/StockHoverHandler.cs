@@ -1,9 +1,10 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
-public class StockHoverHandler : MonoBehaviour {
-    public UIRaycastHelper raycastHelper;
+public class StockHoverHandler : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler {
+    //public UIRaycastHelper raycastHelper;
     PieceDisplay pieceDisplay;
     CardDisplay cardDisplay;
     public bool isHovered = false;
@@ -34,37 +35,20 @@ public class StockHoverHandler : MonoBehaviour {
         }
     }
 
-    private void Start() {
-        raycastHelper = GetComponentInParent<UIRaycastHelper>();
-    }
-
     void Update() {
-        if (endCoroutine) {
-            endCoroutine = false;
-            OnMouseEnterCustom();
-        }
-
-        bool hit = false;
-        if (raycastHelper.hoverCardDisplay && cardDisplay == raycastHelper.cDisplay) {
-            hit = true;
-        }
-        else if (raycastHelper.hoverPieceDisplay && pieceDisplay == raycastHelper.pDisplay) {
-            hit = true;
-        }
-
-        if (hit && !isHovered) {
-            isHovered = true;
-            StartHoverEffect();
-            hoverCoroutine = StartCoroutine(ActivateAfterDelay());
-        }
-        else if (!hit && isHovered) {
-            EndHoverEffect();
-            if (hoverCoroutine != null) {
-                StopCoroutine(hoverCoroutine);
-                hoverCoroutine = null;
+        if (isHovered) {
+            if (cardDisplay != null) {
+                if (InputManager.Controls.Player.Select.triggered) {
+                    Debug.Log("Pressed " + cardDisplay.data.cardName);
+                    GameplayManager.Instance.ChooseCardToPlace(cardDisplay.data, cardDisplay.id);
+                }
             }
-            isHovered = false;
-            OnMouseExitCustom();
+            else if (pieceDisplay != null) {
+                if (InputManager.Controls.Player.Select.triggered) {
+                    Debug.Log("Pressed " + pieceDisplay.data.pieceName);
+                    GameplayManager.Instance.ChoosePieceToPlace(pieceDisplay.data, pieceDisplay.id);
+                }
+            }
         }
     }
 
@@ -107,7 +91,7 @@ public class StockHoverHandler : MonoBehaviour {
 
     string BuildTooltipText(CardDisplay card) {
         string s = "";
-        s += card.cData.description;
+        s += card.data.description;
         return s;
     }
 
@@ -127,5 +111,20 @@ public class StockHoverHandler : MonoBehaviour {
         else if (pieceDisplay != null) {
             pieceDisplay.transform.localScale = origScale;
         }
+    }
+
+    public void OnPointerEnter(PointerEventData eventData) {
+        isHovered = true;
+        Debug.Log("Mouse entered: " + gameObject.name);
+        hoverCoroutine = StartCoroutine(ActivateAfterDelay());
+        OnMouseEnterCustom();
+        StartHoverEffect();
+    }
+
+    public void OnPointerExit(PointerEventData eventData) {
+        isHovered = false;
+        hoverCoroutine = null;
+        OnMouseExitCustom();
+        EndHoverEffect();
     }
 }

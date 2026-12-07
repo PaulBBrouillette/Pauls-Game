@@ -14,6 +14,7 @@ public class SoundManager : MonoBehaviour {
     private Dictionary<SoundType, AudioClip[]> soundDictionary = new Dictionary<SoundType, AudioClip[]>();
 
     private void Awake() {
+        if (sfxSource == null) sfxSource = GetComponent<AudioSource>();
         if (Instance == null) { Instance = this; DontDestroyOnLoad(gameObject); }
         else { Destroy(gameObject); return; }
 
