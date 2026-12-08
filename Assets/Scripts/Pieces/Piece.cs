@@ -3,8 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class Piece : MonoBehaviour
-{
+public class Piece : MonoBehaviour {
     public Team team;
     public PieceData data;
     public TileSide currentSide;
@@ -12,7 +11,7 @@ public class Piece : MonoBehaviour
     public float currentHealth;
     public int movesRemaining; // The amount of moves remaining for this piece for this turn
     public Tile currentTile;
-    [SerializeField]
+    [SerializeReference, SubclassSelector]
     public List<CardRoot> imbuedCards = new List<CardRoot>();
 
     public void Initialize(PieceData data, Team team) {
@@ -89,7 +88,6 @@ public class Piece : MonoBehaviour
         for (int i = 0; i < total.Length; i++) {
             total[i] = UnityEngine.Random.Range(1, data.dice[i] + 1);
         }
-        
         return total;
     }
 }

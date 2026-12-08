@@ -91,13 +91,13 @@ public class MainMenuManager : MonoBehaviour {
 
     int GetDimension(int mapSize) {
         if (mapSize == 0) {
-            return Random.Range(6, 8);
+            return Random.Range(5, 7);
         }
         else if (mapSize == 1) {
-            return Random.Range(9, 13);
+            return Random.Range(8, 11);
         }
         else if (mapSize == 2) {
-            return Random.Range(14, 19);
+            return Random.Range(12, 15);
         }
         else {
             return 7;

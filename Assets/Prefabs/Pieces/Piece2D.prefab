@@ -12,7 +12,6 @@ GameObject:
   - component: {fileID: 222724059027042564}
   - component: {fileID: 1288661967442167560}
   - component: {fileID: -2014700431746922631}
-  - component: {fileID: -323359778477042276}
   - component: {fileID: 9171519630850048677}
   - component: {fileID: 612245472004931029}
   m_Layer: 7
@@ -157,19 +156,6 @@ MonoBehaviour:
   currentHealth: 0
   movesRemaining: 0
   currentTile: {fileID: 0}
---- !u!114 &-323359778477042276
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 734545502153028535}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cae78896b9d7f9a40b6dc4ee020e08e0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  activeEffects: []
 --- !u!114 &9171519630850048677
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -182,6 +168,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a81aedde07dcbab478ca3ebfa6c784e2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  isHovered: 0
   popupDelay: 0.15
 --- !u!210 &612245472004931029
 SortingGroup:

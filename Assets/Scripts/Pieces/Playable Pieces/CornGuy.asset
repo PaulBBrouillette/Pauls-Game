@@ -18,13 +18,39 @@ MonoBehaviour:
   costMultiplier: 1
   mvRgMultiplier: 0.45
   healthMultiplier: 0.75
+  shopDescription: 
   initMaxHealth: 18
   moveRange: 7
   dice: 05000000
   id: 
   rank: 0
   initCards:
-  - {fileID: 11400000, guid: 3d594aa1c26b65e4abfa70f25f0a2c99, type: 2}
+  - rid: 2022794792578842624
   hasRewardCards: 0
   rewardCardRound: 0
   rewardCards: []
+  references:
+    version: 2
+    RefIds:
+    - rid: 2022794792578842624
+      type: {class: CorneredAnimal, ns: , asm: Assembly-CSharp}
+      data:
+        cardName: Cornered Animal
+        targetType: 0
+        cardType: 3
+        tickType: 1
+        turnDuration: 3
+        doesTicks: 1
+        id: 
+        shopIcon: {fileID: 0}
+        cost: 0
+        costMultiplier: 0
+        effectAmount: 1.5
+        rank: 1
+        description: Select 1 piece and if it is sneak attacked, negate the attacker's
+          bonus damage and lash back with 1.5 damage per dice. Lasts 3 battles.
+        associatedPiece: {fileID: 0}
+        associatedTile: {fileID: 0}
+        associatedPlayer: {fileID: 0}
+        associatedTeam: 0
+        code: 

@@ -8,7 +8,6 @@ public class ShopIconHoverHandler : MonoBehaviour, IPointerEnterHandler, IPointe
     public bool isHovered = false;
     Vector3 origScale = Vector3.one;
     private Coroutine hoverCoroutine;
-    bool endCoroutine = false;
     public float popupDelay = .25f;
 
     private void Awake() {
@@ -41,12 +40,8 @@ public class ShopIconHoverHandler : MonoBehaviour, IPointerEnterHandler, IPointe
         }
     }
 
-    void Update() {
-    }
-
     IEnumerator ActivateAfterDelay() {
         yield return new WaitForSeconds(popupDelay);
-        endCoroutine = true;
         if (!isHovered) {
             hoverCoroutine = null;
             yield break;
@@ -68,10 +63,32 @@ public class ShopIconHoverHandler : MonoBehaviour, IPointerEnterHandler, IPointe
             TooltipManager.Instance.HideTooltip();
             EndHoverEffect();
         }
-        endCoroutine = false;
     }
 
     string BuildTooltipText(ShopIcon icon) {
-        return "You are a fruit";
+        string s = icon.pData.pieceName;
+        s += $"\n\n{icon.pData.shopDescription}";
+        s = BuildStats(s);
+        s = BuildCards(s);
+        return s;
     }
+
+    string BuildCards(string s) {
+        if (icon.pData.initCards.Count == 0) {
+            return s;
+        }
+        s += "\n\nInit Cards:";
+        foreach (var card in icon.pData.initCards) {
+            s += $"\n{card.cardName}";
+        }
+        return s;
+    }
+
+    string BuildStats(string s) {
+        s += $"\n\nCost: {icon.pData.cost}\n";
+        s += $"Move Range: {icon.pData.moveRange}\n";
+        s += $"Max Health: {icon.pData.initMaxHealth}";
+        return s;
+    }
+    
 }

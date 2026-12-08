@@ -521,6 +521,7 @@ public class GameplayManager : MonoBehaviour {
         Debug.Log("Init card");
         if (p.data.initCards != null && p.data.initCards.Count > 0) {
             foreach (CardRoot card in p.data.initCards) {
+                card.Initialize(); 
                 card.PlayCard(currentPlayerScript, null, p, null, null, null);
             }
         }
@@ -967,7 +968,6 @@ public class GameplayManager : MonoBehaviour {
             foreach (PieceData piece in randomPieces) {
                 p.AddPieceToStock(piece);
             }
-            
 
             pGO.name = $"Player_{p.getTeam()}";
             players.Add(pGO);
@@ -1311,6 +1311,7 @@ public class GameplayManager : MonoBehaviour {
 
             icon.transform.SetParent(shopPanel.transform);
             icon.GetComponent<Image>().sprite = piece.mapIcon;
+            icon.pData = piece;
             
             Button buttonComponent = icon.GetComponent<Button>();
             if (buttonComponent != null) {

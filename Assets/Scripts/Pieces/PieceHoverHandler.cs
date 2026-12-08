@@ -10,8 +10,6 @@ public class PieceHoverHandler : MonoBehaviour, IPointerEnterHandler, IPointerEx
     public bool isHovered = false;
     Color origColor = Color.white;
     Vector3 origScale = Vector3.one;
-    private Coroutine hoverCoroutine;
-    bool endCoroutine = false;
     public float popupDelay = .25f;
 
     void Awake() {
@@ -48,15 +46,6 @@ public class PieceHoverHandler : MonoBehaviour, IPointerEnterHandler, IPointerEx
         //}
 
     }
-    IEnumerator ActivateAfterDelay() {
-        yield return new WaitForSeconds(popupDelay);
-        endCoroutine = true;
-        if (!isHovered) {
-            hoverCoroutine = null;
-            yield break;
-        }
-        hoverCoroutine = null;
-    }
 
     void OnMouseEnterCustom() {
         Debug.Log($"Hovered over: {name}");
@@ -70,7 +59,6 @@ public class PieceHoverHandler : MonoBehaviour, IPointerEnterHandler, IPointerEx
         if (TooltipManager.Instance != null) {
             TooltipManager.Instance.HideTooltip();
         }
-        endCoroutine = false;
     }
 
     void ChangeColorStart() {
@@ -138,7 +126,6 @@ public class PieceHoverHandler : MonoBehaviour, IPointerEnterHandler, IPointerEx
             ChangeColorEnd();
             TooltipManager.Instance.HideTooltip();
         }
-        endCoroutine = false;
     }
 
     public void StopHover() {

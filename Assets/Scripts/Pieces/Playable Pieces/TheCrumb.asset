@@ -13,14 +13,22 @@ MonoBehaviour:
   m_Name: TheCrumb
   m_EditorClassIdentifier: 
   pieceName: The Crumb
-  cost: 0
+  cost: 39
   mapIcon: {fileID: 21300000, guid: 0bbd14f4d14277243b936fd8255bb418, type: 3}
   costMultiplier: 3.2
   mvRgMultiplier: 0.385
   healthMultiplier: 2.75
-  initMaxHealth: 10
-  moveRange: 3
+  shopDescription: That one burnt crunchity crispity crumb in the back of your air
+    fryer that keeps getting cooked but refuses to die.
+  initMaxHealth: 66
+  moveRange: 6
   dice: 060000000700000008000000
   id: 
   rank: 2
   initCards: []
+  hasRewardCards: 0
+  rewardCardRound: 0
+  rewardCards: []
+  references:
+    version: 2
+    RefIds: []

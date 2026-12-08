@@ -10,6 +10,7 @@ public class ShopIcon : MonoBehaviour {
     [SerializeField] private float maxWaitInterval = 2.5f;
     [SerializeField] private AnimationCurve swingaling;
     private Coroutine swingCoroutine;
+    public PieceData pData;
 
     private void OnEnable() {
         swingCoroutine = StartCoroutine(SwingLoop());

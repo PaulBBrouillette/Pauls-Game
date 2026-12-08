@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 public class GridManager : MonoBehaviour {
@@ -22,56 +24,37 @@ public class GridManager : MonoBehaviour {
         tileCount = mapHeight * mapWidth;
         map = new Tile[mapHeight, mapWidth];
         int teamNumber = gameplayManager.getPlayers().Count;
-        int[] tiles = new int[4];
 
         Transform background = gameObject.transform.GetChild(0);
         background.transform.position = new Vector3(mapWidth / 2, mapHeight / 2, 2);
 
-        var (t1Tiles, t2Tiles, t3Tiles, t4Tiles) = GetTilesPerTeam(teamNumber);
+        var (t1Tiles, t2Tiles, t3Tiles, t4Tiles, list) = GetTilesPerTeam(teamNumber);
 
-        tiles[0] = t1Tiles;
-        tiles[1] = t2Tiles;
-        tiles[2] = t3Tiles;
-        tiles[3] = t4Tiles;
-        Debug.Log($"Map size is {mapWidth}x{mapHeight}");
-
-        bool validIndex = false;
+        int index = 0;
         // Random tiles in random places
         if (layout == MapLayout.Scrambled) {
             for (int i = 0; i < mapHeight; i++) {
                 for (int j = 0; j < mapWidth; j++) {
-                    validIndex = false;
                     GameObject tileGO = Instantiate(tilePrefab, new Vector3(j, i, 0), Quaternion.identity);
-
                     tileGO.transform.parent = this.transform;
-
                     tileGO.name = $"Tile_{i}_{j}";
-
                     Tile tileScript = tileGO.GetComponent<Tile>();
                     if (tileScript != null) {
-
-                        while (!validIndex) {
-                            int rand = Random.Range(0, teamNumber);
-                            if (tiles[rand] > 0) {
-                                validIndex = true;
-                                tiles[rand]--;
-                                Team team = Team.One;
-                                switch (rand) {
-                                    case 0: team = Team.One; break;
-                                    case 1: team = Team.Two; break;
-                                    case 2: team = Team.Three; break;
-                                    case 3: team = Team.Four; break;
-                                }
-                                tileScript.setTeam(team);
-                                map[i, j] = tileScript;
-                                tileScript.gridPos = new Vector2Int(i, j);
-                                break;
-                            }
+                        int tNum = list[index];
+                        Team team = Team.One;
+                        switch (tNum) {
+                            case 1: team = Team.One; break;
+                            case 2: team = Team.Two; break;
+                            case 3: team = Team.Three; break;
+                            case 4: team = Team.Four; break;
                         }
+                        tileScript.setTeam(team);
+                        map[i, j] = tileScript;
+                        tileScript.gridPos = new Vector2Int(i, j);
+                        index++;
                     }
                 }
             }
-            // Assign num tiles to each player
             GameplayManager.Instance.AssignTileAmtsToPlayers(t1Tiles, t2Tiles, t3Tiles, t4Tiles);
         }
         else {
@@ -140,7 +123,6 @@ public class GridManager : MonoBehaviour {
                     current.bottomSide = new TileSide { tileA = current };
                 }
 
-                // --- CREATE UNKNOWN SIDES (Top and Right) ---
                 // These will be "stolen" by the next tiles in the loop
                 current.topSide = new TileSide { tileA = current };
                 if ((i + 1 < mapHeight) && map[i + 1, j] != null) {
@@ -164,8 +146,6 @@ public class GridManager : MonoBehaviour {
                 TileSide right = tile.rightSide;
                 TileSide bottom = tile.bottomSide;
                 TileSide left = tile.leftSide;
-
-                // --- SAME TILE CONNECTIONS ---
 
                 // Adjacent sides (cost 1)
                 Connect(top, right, 1);
@@ -191,7 +171,7 @@ public class GridManager : MonoBehaviour {
      * per team. If (totalTiles % teamNumber) != 0, the remaining tiles get assigned to the players
      * in reverse turn order to compensate for their turns happening after other players
      */
-    private (int t1Tiles, int t2Tiles, int t3Tiles, int t4Tiles) GetTilesPerTeam(int teamNumber) {
+    private (int t1Tiles, int t2Tiles, int t3Tiles, int t4Tiles, List<int>) GetTilesPerTeam(int teamNumber) {
         int t1Tiles = 0;
         int t2Tiles = 0;
         int t3Tiles = 0;
@@ -249,7 +229,21 @@ public class GridManager : MonoBehaviour {
                 t4Tiles = tileCount / 4 + 1;
             }
         }
-        return (t1Tiles, t2Tiles, t3Tiles, t4Tiles);
+        List<int> l = (Enumerable.Repeat(1, t1Tiles)
+        .Concat(Enumerable.Repeat(2, t2Tiles))
+        .Concat(Enumerable.Repeat(3, t3Tiles))
+        .Concat(Enumerable.Repeat(4, t4Tiles)).ToList());
+        ShuffleList(l);
+        return (t1Tiles, t2Tiles, t3Tiles, t4Tiles, l);
+    }
+
+    private void ShuffleList(List<int> list) {
+        for (int i = list.Count - 1; i > 0; i--) {
+            int randomIndex = UnityEngine.Random.Range(0, i + 1);
+            int temp = list[i];
+            list[i] = list[randomIndex];
+            list[randomIndex] = temp;
+        }
     }
 
     public Team[,] GenerateMapData(int width, int height, int numTeams) {

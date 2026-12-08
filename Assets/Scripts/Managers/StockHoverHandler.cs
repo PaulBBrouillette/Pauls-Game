@@ -11,7 +11,6 @@ public class StockHoverHandler : MonoBehaviour, IPointerEnterHandler, IPointerEx
     Color origColor = Color.white;
     Vector3 origScale = Vector3.one;
     private Coroutine hoverCoroutine;
-    bool endCoroutine = false;
     public float popupDelay = .25f;
     public string displayType;
 
@@ -54,7 +53,6 @@ public class StockHoverHandler : MonoBehaviour, IPointerEnterHandler, IPointerEx
 
     IEnumerator ActivateAfterDelay() {
         yield return new WaitForSeconds(popupDelay);
-        endCoroutine = true;
         if (!isHovered) {
             hoverCoroutine = null;
             yield break;
@@ -77,7 +75,6 @@ public class StockHoverHandler : MonoBehaviour, IPointerEnterHandler, IPointerEx
         if (TooltipManager.Instance != null) {
             TooltipManager.Instance.HideTooltip();
         }
-        endCoroutine = false;
     }
 
     string BuildTooltipText(PieceDisplay piece) {
