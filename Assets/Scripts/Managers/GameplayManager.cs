@@ -1217,7 +1217,7 @@ public class GameplayManager : MonoBehaviour {
     }
 
     private void UpdateUI() {
-        currentPlayerUI.text = $"{currentPlayerGO.name}\nMoney:{currentPlayerScript.money}\n\nPhase: {phase}";
+        currentPlayerUI.text = $"{currentPlayerGO.name}\nMoney:{currentPlayerScript.money}\nMoves Left:{currentPlayerScript.GetTotalMoveRange()}\n\nPhase: {phase}";
         currentRoundUI.text = $"Round: {currentRound}";
     }
 
