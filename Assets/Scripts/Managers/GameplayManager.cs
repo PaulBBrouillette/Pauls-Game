@@ -583,7 +583,7 @@ public class GameplayManager : MonoBehaviour {
                 currentMovingPiece.transform.position = originalPieceLocation;
             }
             else {
-                currentMovingPiece.transform.position = new Vector3(info.worldPoint.x, info.worldPoint.y, 0.5f);
+                currentMovingPiece.transform.position = new Vector3(info.worldPoint.x, info.worldPoint.y, -.1f);
             }
         }
     }
@@ -1073,7 +1073,7 @@ public class GameplayManager : MonoBehaviour {
                 newItem.transform.SetParent(playerCardStockContent, false);
             }
         }
-        currentPlayerScript.AddMoney(GetSalary());
+        currentPlayerScript.AddMoney(CalculateSalary(currentPlayerScript));
         GetPieceOrCardReward();
         double reward = GetRewardValue();
     }
@@ -1269,6 +1269,47 @@ public class GameplayManager : MonoBehaviour {
         money += (int)Math.Ceiling(((totalPieces - myPieces) / 4.0) * 6);
 
         return Mathf.Max(money, 1);
+    }
+
+    int CalculateSalary(Player player) {
+        float avg = 0f;
+        foreach (var p in players) avg += HoldingsScore(p.GetComponent<Player>());
+        avg /= players.Count;
+
+        float ratio = avg > 0f ? HoldingsScore(player) / avg : 1f;
+
+        float maxSalary = basePrice * 2f;
+        float midSalary = basePrice;
+        float minSalary = basePrice / 3f;
+
+        float salary;
+        if (ratio <= 1f) {
+            float t = Mathf.InverseLerp(0.5f, 1f, ratio);   // 0 = very poor, 1 = average
+            salary = Mathf.Lerp(maxSalary, midSalary, t);
+        }
+        else {
+            float t = Mathf.InverseLerp(1f, 1.5f, ratio);   // 0 = average, 1 = dominating
+            salary = Mathf.Lerp(midSalary, minSalary, t);
+        }
+        Debug.Log($"Salary is : {Mathf.Max(1, Mathf.RoundToInt(salary))}");
+        return Mathf.Max(1, Mathf.RoundToInt(salary));
+    }
+
+    private float HoldingsScore(Player p) {
+        const float tileWeight = 3.25f;
+        const float pieceWeight = 3.5f;
+        const float cardWeight = 3f;
+        const float moneyWeight = 3.25f;
+        int ownedTiles = p.ownedTiles;
+        int ownedPieces = p.piecesInStock.Count;
+        foreach (Piece piece in piecesOnBoard) {
+            if (piece.team == p.team) {
+                ownedPieces++;
+            }
+        }
+        int ownedCards = p.cardsInStock.Count;
+        int money = p.money;
+        return ownedTiles * tileWeight + ownedPieces * pieceWeight + ownedCards * cardWeight + ((float)money / (float)basePrice) * moneyWeight;
     }
 
     /// <summary>
