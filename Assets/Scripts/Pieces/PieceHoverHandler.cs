@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -82,13 +81,13 @@ public class PieceHoverHandler : MonoBehaviour, IPointerEnterHandler, IPointerEx
     }
 
     string BuildEffectList(Piece piece, string str) {
-        List<CardRoot> imbuedCards = piece.imbuedCards;
+        List<Card> imbuedCards = piece.imbuedCards;
         if (imbuedCards == null || imbuedCards.Count == 0) {
             return str;
         }
         else {
             str += "\n\nEffects:";
-            foreach (CardRoot card in imbuedCards) {
+            foreach (Card card in imbuedCards) {
                 str += "\n" + card.cardName;
                 if (card.doesTicks) str += $"({card.turnDuration})";
             }

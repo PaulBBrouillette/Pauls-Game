@@ -1,7 +1,7 @@
 using System;
 
 [Serializable]
-public class UltraDeathDealer3000 : CardRoot {
+public class UltraDeathDealer3000 : Card {
     public override void Initialize() {
         cardType = CardType.BattleDiceMod;
         cardName = "Ultra Death Dealer 3000";

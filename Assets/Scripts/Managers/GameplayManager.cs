@@ -56,8 +56,8 @@ public class GameplayManager : MonoBehaviour {
     private int selectedPieceIndex; // Unique stock index for deletion
 
     [SerializeReference, SubclassSelector]
-    public List<CardRoot> availableCards = new List<CardRoot>();
-    private CardRoot selectedCardToBuy;
+    public List<Card> availableCards = new List<Card>();
+    private Card selectedCardToBuy;
     private int selectedCardIndex;
 
     [Header("Combat References")]
@@ -460,7 +460,7 @@ public class GameplayManager : MonoBehaviour {
     /// <summary>
     /// After the player picks a card from their stock, allow them to play it
     /// </summary>
-    public void ChooseCardToPlace(CardRoot p, int index) {
+    public void ChooseCardToPlace(Card p, int index) {
         ToggleStockContent(false);
         DisableMainButtons();
         selectedCardToBuy = p;
@@ -520,7 +520,7 @@ public class GameplayManager : MonoBehaviour {
         // Init imbued cards
         Debug.Log("Init card");
         if (p.data.initCards != null && p.data.initCards.Count > 0) {
-            foreach (CardRoot card in p.data.initCards) {
+            foreach (Card card in p.data.initCards) {
                 card.Initialize(); 
                 card.PlayCard(currentPlayerScript, null, p, null, null, null);
             }
@@ -1064,7 +1064,7 @@ public class GameplayManager : MonoBehaviour {
             }
         }
         if (currentPlayerScript.cardsInStock != null) {
-            foreach (CardRoot card in currentPlayerScript.cardsInStock) {
+            foreach (Card card in currentPlayerScript.cardsInStock) {
                 GameObject newItem = Instantiate(CardDisplayPrefab);
                 CardDisplay cardDisplay = newItem.GetComponent<CardDisplay>();
                 if (cardDisplay != null) {
@@ -1092,7 +1092,7 @@ public class GameplayManager : MonoBehaviour {
                 if (p.data.hasRewardCards) {
                     if (currentRound % p.data.rewardCardRound == 0) {
                         Player player = GetPlayerFromTeam(p.team);
-                        foreach (CardRoot d in p.data.rewardCards) {
+                        foreach (Card d in p.data.rewardCards) {
                             player.AddCardToStock(d);
                             Debug.Log($"Gave {player} a {d.cardName} reward card because round is {currentRound}");
                         }
@@ -1486,7 +1486,7 @@ public class GameplayManager : MonoBehaviour {
         }
         else {
             Debug.Log("Card");
-            selectedCardToBuy = (CardRoot)data;
+            selectedCardToBuy = (Card)data;
             int cost = selectedCardToBuy.cost;
             if (currentPlayerScript.money - cost < 0) {
                 Debug.Log("Not enough moolah!");

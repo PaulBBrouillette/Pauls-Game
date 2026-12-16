@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using TMPro;
@@ -5,20 +6,24 @@ using UnityEngine;
 
 public class CombatManager : MonoBehaviour {
     public static CombatManager Instance;
-    private enum CombatPhase { Start, WaitForInput, RollingDice, NoInputAllowed, End, Inactive }
-    private CombatPhase phase;
+    enum CombatPhase { Start, WaitForInput, RollingDice, NoInputAllowed, End, Inactive }
 
-    [SerializeField] private GameObject atkDiceLocation;
-    [SerializeField] private GameObject dfdDiceLocation;
-    [SerializeField] private TextMeshProUGUI atkHealthText;
-    [SerializeField] private TextMeshProUGUI dfdHealthText;
-    [SerializeField] private TextMeshProUGUI resultText;
-    [SerializeField] private GameObject UIDie;
-    [SerializeField] private GameObject DiceLocation;
+    [SerializeField] GameObject atkDiceLocation;
+    [SerializeField] GameObject dfdDiceLocation;
+    [SerializeField] TextMeshProUGUI atkHealthText;
+    [SerializeField] TextMeshProUGUI dfdHealthText;
+    [SerializeField] TextMeshProUGUI resultText;
+    [SerializeField] GameObject UIDie;
+    [SerializeField] GameObject DiceLocation;
     public GameObject floatingText;
     public RectTransform canvasRect;
-    private Piece attacker, defender;
-    private bool isSneakAttack;
+
+    CombatPhase phase;
+    Piece attacker;
+    Piece defender;
+    bool isSneakAttack;
+    BattleContext battle;
+
     void Awake() {
         if (Instance == null) Instance = this;
         else Destroy(gameObject);
@@ -29,259 +34,253 @@ public class CombatManager : MonoBehaviour {
         this.attacker = attacker;
         this.defender = defender;
         this.isSneakAttack = isSneakAttack;
+        battle = new BattleContext(attacker, defender, isSneakAttack);
         phase = CombatPhase.Start;
     }
 
     void Update() {
         switch (phase) {
             case CombatPhase.Start:
-                ExecutePreBattlePhase(attacker, defender);
-                // Probably also do some sort of animations regarding pieces' cards and their relevant effects
+                phase = CombatPhase.NoInputAllowed;
+                StartCoroutine(OpenBattle());
                 break;
 
-            // Wait for players to do stuff
             case CombatPhase.WaitForInput:
                 if (InputManager.Controls.Player.BattleAdvance.WasPressedThisFrame()) {
                     phase = CombatPhase.RollingDice;
                 }
                 break;
 
-            case CombatPhase.End:
-                break;
-
             case CombatPhase.RollingDice:
-                int[] atkDice = attacker.RollTheDice();
-                int[] dfdDice = defender.RollTheDice();
                 phase = CombatPhase.NoInputAllowed;
-                StartCoroutine(ResolveCombatSequence(attacker, defender, atkDice, dfdDice, isSneakAttack));
+                StartCoroutine(ResolveRound());
                 break;
 
+            case CombatPhase.End:
             case CombatPhase.NoInputAllowed:
-                break;
-            
             case CombatPhase.Inactive:
                 break;
         }
     }
 
-    private void ExecutePreBattlePhase(Piece attacker, Piece defender) {
-        Debug.Log("Pre-Battle Phase: Checking initialization cards...");
+    IEnumerator OpenBattle() {
+        ForEachCard(attacker, card => card.OnBattleStart(battle, attacker));
+        ForEachCard(defender, card => card.OnBattleStart(battle, defender));
+        yield return ShowAnnouncements();
+
         resultText.text = "Press Space to roll!";
-        UpdateUI(attacker, defender);
+        UpdateUI();
         phase = CombatPhase.WaitForInput;
     }
 
-    public IEnumerator ResolveCombatSequence(Piece attacker, Piece defender, int[] atkDice, int[] dfdDice, bool isSneakAttack) {
-        RectTransform dfdHealthTxt = dfdHealthText.GetComponent<RectTransform>();
-        TargetShaker dfdShaker = dfdHealthText.GetComponent<TargetShaker>();
-        RectTransform atkHealthTxt = atkHealthText.GetComponent<RectTransform>();
-        TargetShaker atkShaker = atkHealthText.GetComponent<TargetShaker>();
+    IEnumerator ResolveRound() {
+        battle.BeginRound();
 
-        // 1. Gather both lists of effects upfront
-        List<CardEffectData> atkEffects = GetCardEffectsForDie(attacker);
-        if (isSneakAttack) {
-            atkEffects.Add(new CardEffectData {
+        ForEachCard(attacker, card => card.ContributeDieModifiers(battle, attacker));
+        ForEachCard(defender, card => card.ContributeDieModifiers(battle, defender));
+        ForEachCard(attacker, card => card.OnBeforeRoll(battle, attacker));
+        ForEachCard(defender, card => card.OnBeforeRoll(battle, defender));
+
+        if (isSneakAttack && !battle.suppressSneakAttackBonus) {
+            battle.AddDieEffect(attacker, new CardEffectData {
                 cardName = "Sneak Attack",
                 multiplier = 1.5f,
                 displayColor = Color.green
             });
         }
 
-        List<CardEffectData> dfdEffects = GetCardEffectsForDie(defender);
+        yield return ShowAnnouncements();
 
-        // Look at BattleDiceEval cards
-        atkEffects = GetCardEffectsEvals(attacker, defender, atkEffects, dfdEffects);
-        dfdEffects = GetCardEffectsEvals(defender, attacker, dfdEffects, atkEffects);
+        int[] atkDice = attacker.RollTheDice(battle.BonusDice(attacker));
+        int[] dfdDice = defender.RollTheDice(battle.BonusDice(defender));
 
-        foreach (float rolledValue in atkDice) {
-            GameObject die = Instantiate(UIDie, DiceLocation.transform.localScale, Quaternion.identity);
-            die.transform.SetParent(DiceLocation.transform, false);
-            DiceUI ds = die.GetComponent<DiceUI>();
+        RectTransform dfdHealthTxt = dfdHealthText.GetComponent<RectTransform>();
+        TargetShaker dfdShaker = dfdHealthText.GetComponent<TargetShaker>();
+        RectTransform atkHealthTxt = atkHealthText.GetComponent<RectTransform>();
+        TargetShaker atkShaker = atkHealthText.GetComponent<TargetShaker>();
 
-            int original = Mathf.CeilToInt(rolledValue);
-            int final = original;
+        yield return PlayDice(attacker, defender, atkDice, battle.DieEffects(attacker), dfdHealthTxt, dfdShaker);
+        yield return PlayDice(defender, attacker, dfdDice, battle.DieEffects(defender), atkHealthTxt, atkShaker);
 
-            if (atkEffects.Count > 0) {
-                foreach (CardEffectData effect in atkEffects) {
-                    final = Mathf.CeilToInt(final * effect.multiplier);
-                }
-            }
+        ForEachCard(attacker, card => card.OnAfterRound(battle, attacker));
+        ForEachCard(defender, card => card.OnAfterRound(battle, defender));
+        yield return ShowAnnouncements();
+        UpdateUI();
 
-            Debug.Log($"Attacker: Rolled dam was {original} but after multipliers is {final}");
-
-            yield return StartCoroutine(ds.AnimateDice(
-                original,
-                final,
-                dfdHealthTxt,
-                atkEffects,
-                () => {
-                    if (dfdShaker != null) {
-                        dfdShaker.StartCoroutine(dfdShaker.ShakeUI());
-                    }
-                }
-            ));
-
-            defender.currentHealth -= final;
-            UpdateUI(attacker, defender); // Instantly updates the health text on screen
-        }
-
-        foreach (int rolledValue in dfdDice) {
-            GameObject die = Instantiate(UIDie, DiceLocation.transform.localScale, Quaternion.identity);
-            die.transform.SetParent(DiceLocation.transform, false);
-            DiceUI ds = die.GetComponent<DiceUI>();
-
-            int original = Mathf.CeilToInt(rolledValue);
-            int final = original;
-
-            if (dfdEffects.Count > 0) {
-                foreach (CardEffectData effect in dfdEffects) {
-                    final = Mathf.CeilToInt(final * effect.multiplier);
-                }
-            }
-
-            Debug.Log($"Defender: Rolled dam was {original} but after multipliers is {final}");
-
-            yield return StartCoroutine(ds.AnimateDice(
-                original,
-                final,
-                atkHealthTxt,
-                dfdEffects,
-                () => {
-                    if (atkShaker != null) {
-                        atkShaker.StartCoroutine(atkShaker.ShakeUI());
-                    }
-                }
-            ));
-
-            attacker.currentHealth -= final;
-            UpdateUI(attacker, defender);
-        }
-
-        bool battleDone = ExecutePostBattlePhase(attacker, defender);
-        if (battleDone) {
-            ShowResult(attacker, defender);
-            GameplayManager.Instance.SetPhase(TurnPhase.BattleEnd);
-            phase = CombatPhase.End;
-            TickDownCards();
-        }
-        else {
+        if (!RoundEndsBattle()) {
+            battle.roundIndex++;
+            resultText.text = "Press Space to roll!";
             phase = CombatPhase.WaitForInput;
-        } 
-    }
-
-    private List<CardEffectData> GetCardEffectsForDie(Piece piece) {
-        List<CardEffectData> results = new List<CardEffectData>();
-        foreach (CardRoot card in piece.imbuedCards) {
-            if (card.cardType == CardType.BattleDiceMod) {
-                results.Add(new CardEffectData { cardName = card.cardName, multiplier = card.effectAmount, displayColor = Color.green });
-            }
-        }
-        return results;
-    }
-
-    private List<CardEffectData> GetCardEffectsEvals(Piece piece1, Piece piece2, List<CardEffectData> piece1Effects, List<CardEffectData> piece2Effects) {
-        foreach (CardRoot card in piece1.imbuedCards) {
-            if (card.cardType == CardType.BattleDiceEval) {
-                piece1Effects = card.DoDiceCalc(piece1, piece2, piece1Effects, piece2Effects, isSneakAttack);
-            }
-        }
-        return piece1Effects;
-    }
-
-    private bool ExecutePostBattlePhase(Piece attacker, Piece defender) {
-        bool destroyAtk = attacker.currentHealth <= 0;
-        bool destroyDfd = defender.currentHealth <= 0;
-        bool battleDone = false;
-
-        // Process post-battle status effects (Survive Battle, Still Remains, etc.)
-        //var atkEffects = ProcessPostBattleEffects(attacker, defender, destroyAtk);
-        //var dfdEffects = ProcessPostBattleEffects(defender, attacker, destroyDfd);
-
-        //destroyAtk = atkEffects.destroy;
-        //destroyDfd = dfdEffects.destroy;
-
-        if (destroyAtk || destroyDfd) {
-            battleDone = true;
+            yield break;
         }
 
-        if (destroyAtk) {
-            GameplayManager.Instance.piecesOnBoard.Remove(attacker);
-            Destroy(attacker.gameObject);
-            Debug.Log("Attacker was destroyed");
-            battleDone = true;
-        }
-
-        if (destroyDfd) {
-            GameplayManager.Instance.piecesOnBoard.Remove(defender);
-            Destroy(defender.gameObject);
-            Debug.Log("Defender was destroyed");
-            battleDone = true;
-        }
-
-        UpdateUI(attacker, defender);
-        return battleDone;
+        ResolveFate();
+        yield return ShowAnnouncements();
+        FinishBattle();
     }
 
-    
-    //private (bool destroy, bool battleDone) ProcessPostBattleEffects(Piece self, Piece opponent, bool isMarkedForDeath) {
-    //    /*
-    //    StatusHost host = self.GetComponent<StatusHost>();
-    //    bool battleDone = false;
+    IEnumerator PlayDice(Piece roller, Piece target, int[] rolls, List<CardEffectData> effects, RectTransform healthTxt, TargetShaker shaker) {
+        foreach (int rolledValue in rolls) {
+            GameObject die = Instantiate(UIDie, DiceLocation.transform.localScale, Quaternion.identity);
+            die.transform.SetParent(DiceLocation.transform, false);
+            DiceUI diceUi = die.GetComponent<DiceUI>();
 
-    //    if (host == null) return (isMarkedForDeath, battleDone);
+            int original = Mathf.CeilToInt(rolledValue);
+            int final = ApplyMultipliers(original, effects);
+            Debug.Log($"{roller.data.pieceName} rolled {original}, dealt {final}");
 
-    //    for (int i = host.getEffects().Count - 1; i >= 0; i--) {
-    //        StatusEffect effect = host.getEffects()[i];
-    //        switch (effect.id) {
-    //            case CardId.AB_SRVBTL: // Survive battle
-    //                if (isMarkedForDeath) {
-    //                    Debug.Log($"{self.name} is supposed to die, but activated Survive Battle");
-    //                    host.RemoveEffect(effect);
-    //                    self.currentHealth = 1;
-    //                    battleDone = true;
-    //                    isMarkedForDeath = false;
-    //                    StartCoroutine(AnimateAfterBattleEffects(self));
-    //                }
-    //                break;
-    //            case CardId.AB_STLRMN: // Still remains (gain health from opponent's negative health)
-    //                if (opponent.currentHealth < 0) {
-    //                    host.RemoveEffect(effect);
-    //                    float bonusHealth = Mathf.Abs(opponent.currentHealth);
-    //                    self.currentHealth += bonusHealth;
-    //                    Debug.Log($"{self.name} activated Still Remains, gained {bonusHealth} health!");
-    //                }
-    //                break;
-    //        }
-    //    }
+            yield return StartCoroutine(diceUi.AnimateDice(
+                original,
+                final,
+                healthTxt,
+                effects,
+                () => {
+                    if (shaker != null) shaker.StartCoroutine(shaker.ShakeUI());
+                }
+            ));
 
-    //    */
-    //    return (isMarkedForDeath, battleDone);
-    //}
-    
-
-    public IEnumerator AnimateAfterBattleEffects(Piece self) {
-        Debug.Log("Start AnimateAfterBattleEffects");
-
-        // 1. Convert the attacker's world position to screen space, then to canvas local space
-        Vector3 screenPos = Camera.main.WorldToScreenPoint(attacker.transform.position);
-
-        Vector2 localPoint;
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screenPos, null, out localPoint);
-
-        // 2. Instantiate directly onto the UI Canvas (diceSpawnCanvas or canvasRect)
-        GameObject textObj = Instantiate(floatingText, canvasRect);
-
-        // 3. Position it right above the piece and play the float animation
-        RectTransform rect = textObj.GetComponent<RectTransform>();
-        rect.anchoredPosition = localPoint + new Vector2(0f, 50f); // Offset slightly above the piece
-
-        FloatingTextUI ft = textObj.GetComponent<FloatingTextUI>();
-        yield return StartCoroutine(ft.Float("Survive Battle!", Color.yellow));
+            target.currentHealth -= final;
+            UpdateUI();
+        }
     }
 
-    private void UpdateUI(Piece attacker, Piece defender) {
-        atkHealthText.text = attacker.currentHealth.ToString();
-        dfdHealthText.text = defender.currentHealth.ToString();
+    static int ApplyMultipliers(int rolled, List<CardEffectData> effects) {
+        int final = rolled;
+        if (effects == null) return final;
+        foreach (CardEffectData effect in effects) {
+            final = Mathf.CeilToInt(final * effect.multiplier);
+        }
+        return final;
+    }
+
+    bool RoundEndsBattle() {
+        return battle.endBattle
+            || battle.attackerDoomed
+            || battle.defenderDoomed
+            || attacker.currentHealth <= 0f
+            || defender.currentHealth <= 0f;
+    }
+
+    void ResolveFate() {
+        HashSet<Piece> offeredSave = new HashSet<Piece>();
+        HashSet<Piece> confirmed = new HashSet<Piece>();
+
+        for (int guard = 0; guard < 8; guard++) {
+            if (attacker.currentHealth <= 0f) battle.Doom(attacker);
+            if (defender.currentHealth <= 0f) battle.Doom(defender);
+
+            bool acted = OfferSaves(offeredSave);
+            acted |= ConfirmDeaths(confirmed);
+            acted |= ApplyQueuedDamage();
+            if (!acted) break;
+        }
+    }
+
+    bool OfferSaves(HashSet<Piece> offeredSave) {
+        bool acted = false;
+        acted |= OfferSave(attacker, offeredSave);
+        acted |= OfferSave(defender, offeredSave);
+        return acted;
+    }
+
+    bool OfferSave(Piece piece, HashSet<Piece> offeredSave) {
+        if (!battle.IsDoomed(piece) || offeredSave.Contains(piece)) return false;
+        offeredSave.Add(piece);
+        ForEachCard(piece, card => card.OnWouldBeDestroyed(battle, piece));
+        return true;
+    }
+
+    bool ConfirmDeaths(HashSet<Piece> confirmed) {
+        bool acted = false;
+        acted |= ConfirmDeath(attacker, confirmed);
+        acted |= ConfirmDeath(defender, confirmed);
+        return acted;
+    }
+
+    bool ConfirmDeath(Piece piece, HashSet<Piece> confirmed) {
+        if (!battle.IsDoomed(piece) || confirmed.Contains(piece)) return false;
+        confirmed.Add(piece);
+        ForEachCard(piece, card => card.OnDestructionConfirmed(battle, piece));
+        return true;
+    }
+
+    bool ApplyQueuedDamage() {
+        bool acted = false;
+        float toAttacker = battle.ConsumeDamage(attacker);
+        float toDefender = battle.ConsumeDamage(defender);
+
+        if (toAttacker > 0f) {
+            attacker.currentHealth -= toAttacker;
+            acted = true;
+        }
+
+        if (toDefender > 0f) {
+            defender.currentHealth -= toDefender;
+            acted = true;
+        }
+
+        return acted;
+    }
+
+    void FinishBattle() {
+        bool atkDead = battle.IsDoomed(attacker);
+        bool dfdDead = battle.IsDoomed(defender);
+
+        if (attacker != null) attacker.TickDownBattleImbuedCards();
+        if (defender != null) defender.TickDownBattleImbuedCards();
+
+        if (atkDead && attacker.currentHealth > 0f) attacker.currentHealth = 0f;
+        if (dfdDead && defender.currentHealth > 0f) defender.currentHealth = 0f;
+        UpdateUI();
+        ShowResult(atkDead, dfdDead);
+
+        if (atkDead) RemovePiece(attacker);
+        if (dfdDead) RemovePiece(defender);
+
+        GameplayManager.Instance.SetPhase(TurnPhase.BattleEnd);
+        phase = CombatPhase.End;
+    }
+
+    void RemovePiece(Piece piece) {
+        Debug.Log($"{piece.data.pieceName} was destroyed");
+        GameplayManager.Instance.piecesOnBoard.Remove(piece);
+        Destroy(piece.gameObject);
+    }
+
+    static void ForEachCard(Piece piece, Action<Card> action) {
+        if (piece == null || piece.imbuedCards == null) return;
+        Card[] cards = piece.imbuedCards.ToArray();
+        for (int i = 0; i < cards.Length; i++) {
+            Card card = cards[i];
+            if (card == null || !piece.imbuedCards.Contains(card)) continue;
+            action(card);
+        }
+    }
+
+    IEnumerator ShowAnnouncements() {
+        List<BattleAnnouncement> pending = battle.TakeAnnouncements();
+        foreach (BattleAnnouncement note in pending) {
+            TextMeshProUGUI healthLabel = note.anchor == defender ? dfdHealthText : atkHealthText;
+            if (floatingText == null || canvasRect == null || healthLabel == null) continue;
+
+            RectTransform anchor = healthLabel.rectTransform;
+
+            Vector2 screenPos = RectTransformUtility.WorldToScreenPoint(null, anchor.position);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screenPos, null, out Vector2 localPoint);
+
+            GameObject textObj = Instantiate(floatingText, canvasRect);
+            RectTransform rect = textObj.GetComponent<RectTransform>();
+            rect.anchoredPosition = localPoint + new Vector2(0f, 40f);
+
+            FloatingTextUI floating = textObj.GetComponent<FloatingTextUI>();
+            if (floating == null) continue;
+            yield return StartCoroutine(floating.Float(note.message, note.color));
+        }
+    }
+
+    void UpdateUI() {
+        if (atkHealthText != null && attacker != null) atkHealthText.text = attacker.currentHealth.ToString();
+        if (dfdHealthText != null && defender != null) dfdHealthText.text = defender.currentHealth.ToString();
     }
 
     public void ResetUI() {
@@ -290,20 +289,11 @@ public class CombatManager : MonoBehaviour {
         resultText.text = "";
     }
 
-    private void ShowResult(Piece attacker, Piece defender) {
-        if (attacker.currentHealth <= 0 && defender.currentHealth <= 0) {
-            resultText.text = "Both destroyed";
-        }
-        else if (attacker.currentHealth <= 0) {
-            resultText.text = "Attacker destroyed";
-        }
-        else if (defender.currentHealth <= 0) {
-            resultText.text = "Defender destroyed";
-        }
-    }
-
-    private void TickDownCards() {
-        attacker.TickDownBattleImbuedCards();
-        defender.TickDownBattleImbuedCards();
+    void ShowResult(bool atkDead, bool dfdDead) {
+        if (atkDead && dfdDead) resultText.text = "Both destroyed";
+        else if (atkDead) resultText.text = "Attacker destroyed";
+        else if (dfdDead) resultText.text = "Defender destroyed";
+        else if (!string.IsNullOrEmpty(battle.resultOverride)) resultText.text = battle.resultOverride;
+        else resultText.text = "Battle ended";
     }
 }

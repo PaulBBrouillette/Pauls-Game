@@ -2,8 +2,8 @@ using UnityEngine;
 using System;
 
 [Serializable]
-public class Refresher1 : CardRoot {
-
+public class Refresher1 : Card {
+    
     public override void Initialize() {
         cardType = CardType.Instant;
         rank = Rank.One;

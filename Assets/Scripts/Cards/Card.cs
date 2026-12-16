@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 //public enum CardContext { MainMap, Battle } // For right now cards can only be activated on the main map but CardContext tells where they will be activated, i.e. Bear One Another's Burdens will be CardContext MainMap and CardType OneTime which will activate immediately, but Wiederganger will be Imbue and BattleEnd and only be activated at the end of a battle 
@@ -8,13 +7,15 @@ public enum TickType { Normal, Battle } // Differentiates between when ticking d
 public enum CardType { 
     Instant, // Card is played instantly, like Bear One Another's Burdens
     MoveRangeMod, // On main map, this effects the target's stats such as movement range
-    BattleDiceMod, // Effects dice rolls during battle
-    BattleDiceEval, // Look closer at effects and possibly compare them with the other piece to determine what to do with dice
-    BattleEnd, // Card effect is activated after a battle is concluded, like Wiederganger
+    BattleDiceMod, // Multiplies each die by effectAmount. The base CardRoot hook already reports that.
+    BattleDiceEval, // Before each roll. Compare the two pieces, change dice, cancel sneak attack, and so on.
+    BattleEnd, // A piece would be destroyed, or that destruction was not cancelled.
+    BattleStart, // Once, when the battle opens.
+    BattleAfterRound, // After both sides have dealt their damage for this exchange.
 } 
 
 [Serializable]
-public abstract class CardRoot {
+public abstract class Card {
     public string cardName;
     //public CardContext context;
     public TargetType targetType;
@@ -56,16 +57,40 @@ public abstract class CardRoot {
         }
     }
 
-    public virtual List<CardEffectData> DoDiceCalc(Piece piece1, Piece piece2, List<CardEffectData> piece1Effects, List<CardEffectData> piece2Effects, bool isSneakAttack) {
-        return null;
-    }
-
-    public virtual void EvaluateAfterBattle(bool isPieceDestroyed) {
-
-    }
-
     // In some cases like applying movement effects, the card can return data to the piece
     public virtual int DoMovementCalc() {
         return 0;
+    }
+
+    // Battle hooks. Override the moment this card cares about. cardType does not choose the hook;
+    // CombatManager offers every hook to every imbued card, and the default does nothing.
+    // Ask BattleContext for extra dice, die multipliers, healing, doom, a spare, or queued damage.
+    // Do not destroy pieces or roll dice from a card.
+
+    public virtual void OnBattleStart(BattleContext ctx, Piece owner) {
+    }
+
+    public virtual void ContributeDieModifiers(BattleContext ctx, Piece owner) {
+        if (cardType != CardType.BattleDiceMod || effectAmount == 0f) return;
+        ctx.AddDieEffect(owner, new CardEffectData {
+            cardName = cardName,
+            multiplier = effectAmount,
+            displayColor = Color.green
+        });
+    }
+
+    public virtual void OnBeforeRoll(BattleContext ctx, Piece owner) {
+    }
+
+    public virtual void OnAfterRound(BattleContext ctx, Piece owner) {
+    }
+
+    // Health is below 1, or another card marked this piece. Set health and Spare to cancel it.
+    public virtual void OnWouldBeDestroyed(BattleContext ctx, Piece owner) {
+    }
+
+    // The spare pass did not cancel this death. Queue a parting shot here; it lands before the piece is removed,
+    // and it can put the other piece into the save pass.
+    public virtual void OnDestructionConfirmed(BattleContext ctx, Piece owner) {
     }
 }

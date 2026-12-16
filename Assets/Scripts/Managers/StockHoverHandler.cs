@@ -1,10 +1,10 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 public class StockHoverHandler : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler {
-    //public UIRaycastHelper raycastHelper;
     PieceDisplay pieceDisplay;
     CardDisplay cardDisplay;
     public bool isHovered = false;
@@ -81,9 +81,22 @@ public class StockHoverHandler : MonoBehaviour, IPointerEnterHandler, IPointerEx
         string s = "";
         s += piece.data.name + "\n\n";
         s += "Health: " + piece.data.initMaxHealth;
-        //s = BuildDiceRange(piece, s);
-        //s = BuildEffectList(piece, s);
+        s = BuildEffectList(piece.data, s);
         return s;
+    }
+
+    string BuildEffectList(PieceData piece, string str) {
+        List<Card> imbuedCards = piece.initCards;
+        if (imbuedCards == null || imbuedCards.Count == 0) {
+            return str;
+        }
+        else {
+            str += "\n\nEffects:";
+            foreach (Card card in imbuedCards) {
+                str += "\n" + card.cardName;
+            }
+            return str;
+        }
     }
 
     string BuildTooltipText(CardDisplay card) {

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 
 [Serializable]
-public class HollowHand : CardRoot
+public class HollowHand : Card
 {
     public override void Initialize() {
         cardName = "Hollow Hand";
@@ -17,7 +17,7 @@ public class HollowHand : CardRoot
 
     public override void PlayCard(Player owner, Player targetOwner, Piece targetPiece, Piece secondPiece, Tile targetTile, Tile secondTile) {
         var rng = new Random();
-        List<CardRoot> cards = targetOwner.cardsInStock;
+        List<Card> cards = targetOwner.cardsInStock;
         List<PieceData> pieces = targetOwner.piecesInStock;
         int cCount = cards.Count;
         int pCount = pieces.Count;

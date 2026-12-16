@@ -12,7 +12,7 @@ public class Piece : MonoBehaviour {
     public int movesRemaining; // The amount of moves remaining for this piece for this turn
     public Tile currentTile;
     [SerializeReference, SubclassSelector]
-    public List<CardRoot> imbuedCards = new List<CardRoot>();
+    public List<Card> imbuedCards = new List<Card>();
 
     public void Initialize(PieceData data, Team team) {
         this.data = data;
@@ -22,7 +22,7 @@ public class Piece : MonoBehaviour {
 
     public void TickDownNormalImbuedCards() {
         for (int i = imbuedCards.Count - 1; i >= 0; i--) {
-            CardRoot card = imbuedCards[i];
+            Card card = imbuedCards[i];
             if (TickType.Normal == card.tickType) {
                 card.TickDownNormal();
                 if (card.turnDuration <= 0) {
@@ -34,7 +34,7 @@ public class Piece : MonoBehaviour {
 
     public void TickDownBattleImbuedCards() {
         for (int i = imbuedCards.Count - 1; i >= 0; i--) {
-            CardRoot card = imbuedCards[i];
+            Card card = imbuedCards[i];
             if (TickType.Battle == card.tickType) {
                 card.TickDownBattle();
                 if (card.turnDuration <= 0) {
@@ -61,11 +61,11 @@ public class Piece : MonoBehaviour {
         movesRemaining = data.moveRange;
     }
 
-    public void AddImbuedCard(CardRoot card) {
+    public void AddImbuedCard(Card card) {
         imbuedCards.Add(card);
     }
 
-    public void RemoveImbuedCard(CardRoot card) {
+    public void RemoveImbuedCard(Card card) {
         imbuedCards.Remove(card);
     }
 
@@ -73,7 +73,7 @@ public class Piece : MonoBehaviour {
     public int getTotalMoveRange() {
         int totalMoves = movesRemaining;
 
-        foreach (CardRoot card in imbuedCards) {
+        foreach (Card card in imbuedCards) {
             if (card.cardType == CardType.MoveRangeMod) {
                 totalMoves = (int)card.DoMovementCalc();
             }
@@ -81,13 +81,20 @@ public class Piece : MonoBehaviour {
         return totalMoves;
     }
 
-    public int[] RollTheDice() {
-        Debug.Log($"{data.pieceName} RollTheDice() Start with {data.dice.Count} dice");
-        int[] total = new int[data.dice.Count];
+    public int[] RollTheDice(IList<int> extraSides = null) {
+        int extraCount = extraSides == null ? 0 : extraSides.Count;
+        int[] total = new int[data.dice.Count + extraCount];
+        Debug.Log($"{data.pieceName} rolls {data.dice.Count} dice + {extraCount} extra");
 
-        for (int i = 0; i < total.Length; i++) {
+        for (int i = 0; i < data.dice.Count; i++) {
             total[i] = UnityEngine.Random.Range(1, data.dice[i] + 1);
         }
+
+        for (int i = 0; i < extraCount; i++) {
+            int sides = Mathf.Max(1, extraSides[i]);
+            total[data.dice.Count + i] = UnityEngine.Random.Range(1, sides + 1);
+        }
+
         return total;
     }
 }
