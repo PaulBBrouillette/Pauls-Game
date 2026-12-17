@@ -25,6 +25,6 @@ public class Killer : Card
     public override void OnDestructionConfirmed(BattleContext ctx, Piece owner) {
         int damage = Mathf.Max(1, Mathf.RoundToInt(effectAmount));
         ctx.QueueDamage(ctx.OpponentOf(owner), damage);
-        ctx.Announce($"{cardName}: {damage} parting damage", Color.red, owner);
+        ctx.Announce($"{cardName}: {damage} parting damage", Color.red, ctx.OpponentOf(owner));
     }
 }

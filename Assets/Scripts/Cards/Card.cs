@@ -89,8 +89,8 @@ public abstract class Card {
     public virtual void OnWouldBeDestroyed(BattleContext ctx, Piece owner) {
     }
 
-    // The spare pass did not cancel this death. Queue a parting shot here; it lands before the piece is removed,
-    // and it can put the other piece into the save pass.
+    // The spare pass did not cancel this death. Queue a parting shot here like Clapback or do something else, 
+    // but this piece is going down and nothing can stop it
     public virtual void OnDestructionConfirmed(BattleContext ctx, Piece owner) {
     }
 }

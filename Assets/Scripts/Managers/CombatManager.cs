@@ -177,10 +177,16 @@ public class CombatManager : MonoBehaviour {
         Debug.Log("ResolveFate: END");
     }
 
+    /// <summary>
+    /// Determines if a piece's health is below 1 OR they are doomed
+    /// </summary>
     bool IsDying(Piece piece) {
         return piece.currentHealth <= 0f || battle.IsDoomed(piece);
     }
 
+    /// <summary>
+    /// If a piece is below 1 health, they can be saved by a WouldBeDestroyed card
+    /// </summary>
     bool OfferSaves(HashSet<Piece> offeredSave) {
         bool acted = false;
         acted |= OfferSave(attacker, offeredSave);
@@ -195,6 +201,9 @@ public class CombatManager : MonoBehaviour {
         return true;
     }
 
+    /// <summary>
+    /// For pieces that are confirmed to be destroyed
+    /// </summary>
     bool ConfirmDeaths(HashSet<Piece> confirmed) {
         bool acted = false;
         acted |= ConfirmDeath(attacker, confirmed);
