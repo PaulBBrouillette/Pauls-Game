@@ -4,7 +4,7 @@ using UnityEngine;
 [Serializable]
 public class OpeningSalvo : Card
 {
-    public int dieSides = 6;
+    public int dieSides = 1;
 
     public override void Initialize() {
         cardName = "Opening Salvo";
@@ -23,16 +23,19 @@ public class OpeningSalvo : Card
     public override void PlayCard(Player owner, Player targetOwner, Piece targetPiece, Piece secondPiece, Tile targetTile, Tile secondTile) {
         associatedPiece = targetPiece;
         associatedPiece.AddImbuedCard(this);
+        int avg = 0;
+        foreach (int die in associatedPiece.data.dice) {
+            avg += die;
+        }
+        dieSides = avg / associatedPiece.data.dice.Count;
     }
 
-    public override void OnBeforeRoll(BattleContext ctx, Piece owner) {
-        if (ctx.roundIndex != 0) return;
-
+    public override void OnBattleStart(BattleContext ctx, Piece owner) {
+        ctx.SetBattleStartPrevention(owner);
         int count = Mathf.Max(1, Mathf.RoundToInt(effectAmount));
         for (int i = 0; i < count; i++) {
             ctx.AddBonusDie(owner, dieSides);
         }
-
         ctx.Announce($"{cardName}: +{count}d{dieSides}", Color.green, owner);
     }
 }

@@ -162,18 +162,23 @@ public class CombatManager : MonoBehaviour {
     }
 
     void ResolveFate() {
+        Debug.Log("ResolveFate: START");
         HashSet<Piece> offeredSave = new HashSet<Piece>();
         HashSet<Piece> confirmed = new HashSet<Piece>();
-
+        // Low health is not Doom. Doom is a hard mark a save is not allowed to clear.
+        // A piece at -5 still gets OnWouldBeDestroyed so Wiederganger can set it back to 1.
         for (int guard = 0; guard < 8; guard++) {
-            if (attacker.currentHealth <= 0f) battle.Doom(attacker);
-            if (defender.currentHealth <= 0f) battle.Doom(defender);
-
             bool acted = OfferSaves(offeredSave);
             acted |= ConfirmDeaths(confirmed);
             acted |= ApplyQueuedDamage();
             if (!acted) break;
         }
+        Debug.Log(battle.ListAnnouncements());
+        Debug.Log("ResolveFate: END");
+    }
+
+    bool IsDying(Piece piece) {
+        return piece.currentHealth <= 0f || battle.IsDoomed(piece);
     }
 
     bool OfferSaves(HashSet<Piece> offeredSave) {
@@ -184,7 +189,7 @@ public class CombatManager : MonoBehaviour {
     }
 
     bool OfferSave(Piece piece, HashSet<Piece> offeredSave) {
-        if (!battle.IsDoomed(piece) || offeredSave.Contains(piece)) return false;
+        if (!IsDying(piece) || offeredSave.Contains(piece)) return false;
         offeredSave.Add(piece);
         ForEachCard(piece, card => card.OnWouldBeDestroyed(battle, piece));
         return true;
@@ -198,7 +203,7 @@ public class CombatManager : MonoBehaviour {
     }
 
     bool ConfirmDeath(Piece piece, HashSet<Piece> confirmed) {
-        if (!battle.IsDoomed(piece) || confirmed.Contains(piece)) return false;
+        if (!IsDying(piece) || confirmed.Contains(piece)) return false;
         confirmed.Add(piece);
         ForEachCard(piece, card => card.OnDestructionConfirmed(battle, piece));
         return true;
@@ -223,8 +228,8 @@ public class CombatManager : MonoBehaviour {
     }
 
     void FinishBattle() {
-        bool atkDead = battle.IsDoomed(attacker);
-        bool dfdDead = battle.IsDoomed(defender);
+        bool atkDead = IsDying(attacker);
+        bool dfdDead = IsDying(defender);
 
         if (attacker != null) attacker.TickDownBattleImbuedCards();
         if (defender != null) defender.TickDownBattleImbuedCards();

@@ -10,7 +10,7 @@ using UnityEngine;
 /// 2. ContributeDieModifiers, then OnBeforeRoll. Sneak attack is added after that unless a card suppressed it.
 /// 3. Dice animate and health is subtracted.
 /// 4. OnAfterRound.
-/// 5. If someone is doomed or at 0 health, saves run (OnWouldBeDestroyed), then confirmed deaths (OnDestructionConfirmed), then queued damage. New deaths repeat that once each.
+/// 5. Health at 0 or below offers a save (OnWouldBeDestroyed) without setting Doom. Doom and Execute stay hard kills. Then confirmed deaths (OnDestructionConfirmed), then queued damage. New deaths repeat that once each.
 /// </summary>
 public class BattleContext {
     public Piece attacker;
@@ -25,6 +25,9 @@ public class BattleContext {
     public bool defenderDoomed;
     public bool attackerExecuted;
     public bool defenderExecuted;
+    // Prevents bonus die from being cleared on the very first round if any exist
+    public bool attackerBattleStartPrevention;
+    public bool defenderBattleStartPrevention;
 
     readonly List<int> bonusDiceAttacker = new List<int>();
     readonly List<int> bonusDiceDefender = new List<int>();
@@ -49,12 +52,19 @@ public class BattleContext {
         return piece == attacker ? attackerDoomed : defenderDoomed;
     }
 
+    /// <summary>
+    /// If a piece is doomed, then it cannot be spared by any card even Wiederganger.
+    /// </summary>
     public void Doom(Piece piece) {
         if (piece == attacker) attackerDoomed = true;
         else defenderDoomed = true;
     }
 
+    /// <summary>
+    /// Save a piece from destruction if it is set to be destoryed a la Wiederganger, but will not spare then from the Doom status
+    /// </summary>
     public void Spare(Piece piece) {
+        if (IsExecuted(piece)) return;
         if (piece == attacker) attackerDoomed = false;
         else defenderDoomed = false;
     }
@@ -130,21 +140,48 @@ public class BattleContext {
         });
     }
 
+    public void SetBattleStartPrevention(Piece owner) {
+        if (owner == attacker) {
+            attackerBattleStartPrevention = true;
+        }
+        else if (owner == defender) {
+            defenderBattleStartPrevention = true;
+        }
+    }
+
     public List<BattleAnnouncement> TakeAnnouncements() {
         List<BattleAnnouncement> pending = new List<BattleAnnouncement>(announcements);
         announcements.Clear();
         return pending;
     }
 
+    public string ListAnnouncements() {
+        string s = "";
+        s += string.Join(",", announcements);
+        return s;
+    }
+
     /// <summary>
     /// Drop per-roll scratch. Doom flags, queued damage, and announcements stay.
     /// </summary>
     public void BeginRound() {
-        bonusDiceAttacker.Clear();
-        bonusDiceDefender.Clear();
-        attackerDieEffects.Clear();
-        defenderDieEffects.Clear();
+        if (attackerBattleStartPrevention) {
+            attackerBattleStartPrevention = false;
+        }
+        else {
+            bonusDiceAttacker.Clear();
+            attackerDieEffects.Clear();
+        }
+        
+        if (defenderBattleStartPrevention) {
+            defenderBattleStartPrevention = false;
+        }
+        else {
+            bonusDiceDefender.Clear();
+            defenderDieEffects.Clear();
+        }
         suppressSneakAttackBonus = false;
+        // May not have to do the clearing of bonus dice for every round if there is a card that gives bonus dice for every round... Will set another bool in the future to account for that
     }
 }
 

@@ -23,10 +23,13 @@ public class Piece : MonoBehaviour {
     public void TickDownNormalImbuedCards() {
         for (int i = imbuedCards.Count - 1; i >= 0; i--) {
             Card card = imbuedCards[i];
-            if (TickType.Normal == card.tickType) {
-                card.TickDownNormal();
-                if (card.turnDuration <= 0) {
-                    RemoveImbuedCard(card);
+            // Only tick down imbued card if it ticks, duh...
+            if (card.doesTicks) {
+                if (TickType.Normal == card.tickType) {
+                    card.TickDownNormal();
+                    if (card.turnDuration <= 0) {
+                        RemoveImbuedCard(card);
+                    }
                 }
             }
         }
@@ -35,10 +38,12 @@ public class Piece : MonoBehaviour {
     public void TickDownBattleImbuedCards() {
         for (int i = imbuedCards.Count - 1; i >= 0; i--) {
             Card card = imbuedCards[i];
-            if (TickType.Battle == card.tickType) {
-                card.TickDownBattle();
-                if (card.turnDuration <= 0) {
-                    RemoveImbuedCard(card);
+            if (card.doesTicks) {
+                if (TickType.Battle == card.tickType) {
+                    card.TickDownBattle();
+                    if (card.turnDuration <= 0) {
+                        RemoveImbuedCard(card);
+                    }
                 }
             }
         }
@@ -66,6 +71,7 @@ public class Piece : MonoBehaviour {
     }
 
     public void RemoveImbuedCard(Card card) {
+        Debug.Log("REMOVED CARD " + card.cardName);
         imbuedCards.Remove(card);
     }
 
